@@ -1,0 +1,24 @@
+---
+name: "Project Structure"
+description: "Directory layout, key files, and module boundaries"
+inclusion: always
+---
+
+## Directory Layout
+- `/` (raíz): Archivos públicos del sitio estático (`index.html`, `styles.css`, `app.js`, `render.js`, `scheduler.js`, `.nojekyll`), además de `.specops.json` y `README.md`.
+- `etl/`: Cliente HTTP del portal (`conexion.py`) y orquestador CLI (`build_data.py`) para generar los datasets.
+- `data/`: Catálogo `index.json` y archivos JSON normalizados por carrera (`sem_35_carr_*.json`).
+- `docs/`: Especificación visual `design-dna.json` alineada con `styles.css`.
+- `tests/`: Suites automatizadas de Node.js (`scheduler.test.mjs`, `app.test.mjs`) y Python (`test_etl.py`).
+- `.specops/`: Configuración y artefactos de SpecOps (`steering/`, `memory/`, `index.json` y futuras carpetas `<spec-name>/`).
+
+## Key Files
+- `scheduler.js`: Motor puro de horarios, choques, métricas, concentración diaria, puntaje, Branch-and-Bound y diagnóstico.
+- `app.js`: Slices aislados (`catalogo` | `personalizado`), normalizador canónico, parser rápido, codec `#c=`, persistencia `localStorage`, carga de datasets, filtros multiparámetro, dirty flags de vista y enlaces al DOM.
+- `render.js`: Renderizado HTML del catálogo (acciones por modo), chips, tarjetas de recomendación, grilla semanal (`06:00–23:00`), carriles solapados y exportación PNG.
+- `index.html` y `styles.css`: Estructura y diseño Dark Swiss Architectural Studio con conmutador de modos y `<dialog>` modal editor.
+- `etl/conexion.py` y `etl/build_data.py`: Extracción y normalización desde `queysA.php`.
+
+## Module Boundaries
+- `scheduler.js` es 100% puro y no accede a DOM ni `window`/`fetch`; `app.js` orquesta estado, filtros y DOM apoyándose en `scheduler.js` y `render.js`; `render.js` importa constantes/utilidades de `scheduler.js` sin importar `app.js` para evitar ciclos y mantener compatibilidad con Node.
+- `etl/` opera offline y únicamente escribe JSON estáticos en `data/`.

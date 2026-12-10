@@ -320,6 +320,64 @@ function estaGrupoSeleccionado(estado, claveMateria, grupo) {
   return lista.includes(grp);
 }
 
+function renderizarAccionesFilaCatalogo(registro, { esModoPersonalizado, permitirCopiar }) {
+  const clave = String(registro.clv_materia || "").trim();
+  const grupo = String(registro.grupo || "").trim();
+  const regId = registro.id || `${clave}:${grupo}`;
+  const accionesPersonalizadas = esModoPersonalizado
+    ? `<button type="button" class="row-actions-item" data-editar-personalizado="${escapeHtml(
+        regId
+      )}">Editar materia</button>
+      <button type="button" class="row-actions-item" data-duplicar-personalizado="${escapeHtml(
+        regId
+      )}">Duplicar grupo</button>
+      <button type="button" class="row-actions-item is-danger" data-eliminar-personalizado="${escapeHtml(
+        regId
+      )}">Eliminar</button>`
+    : "";
+  const accionCopiar = permitirCopiar
+    ? `<button type="button" class="row-actions-item" data-copiar-personalizado="${escapeHtml(
+        regId
+      )}">Copiar a personalizado</button>`
+    : "";
+
+  return `
+    <details class="row-actions-menu">
+      <summary class="row-actions-trigger" title="Opciones de grupo y docente" aria-label="Opciones">···</summary>
+      <div class="row-actions-popover">
+        ${accionesPersonalizadas}
+        ${accionCopiar}
+        ${
+          registro.profesor
+            ? `<button type="button" class="row-actions-item" data-excluir-profesor="${escapeHtml(
+                registro.profesor
+              )}">Excluir profesor</button>`
+            : ""
+        }
+        <button type="button" class="row-actions-item" data-excluir-grupo="${escapeHtml(
+          `${clave}:${grupo}`
+        )}">Excluir grupo</button>
+        <button type="button" class="row-actions-item" data-fijar-manual="${escapeHtml(
+          regId
+        )}">Probar en manual</button>
+      </div>
+    </details>
+  `;
+}
+
+function renderizarEstadoVacioPersonalizado() {
+  return `
+    <div class="rec-empty-cell custom-empty-state">
+      <p class="custom-empty-title">Aún no tienes materias en tu horario personalizado.</p>
+      <p class="custom-empty-hint">Agrega tus propias clases, pega texto rápido o copia grupos desde FES Aragón.</p>
+      <div class="custom-empty-actions">
+        <button type="button" class="btn-outline btn-xs" data-abrir-modal-personalizado="formulario">+ Agregar materia</button>
+        <button type="button" class="btn-outline btn-xs" data-abrir-modal-personalizado="importar">Pegar o importar</button>
+      </div>
+    </div>
+  `;
+}
+
 /**
  * Renderiza el catálogo izquierdo de materias con jerarquía clara título -> metadato.
  */
@@ -328,14 +386,30 @@ export function renderizarCatalogoMaterias(
   materiasAgrupadas = [],
   estado = {},
   materiasExpandidas = new Set(),
-  recienExpandida = ""
+  recienExpandida = "",
+  opciones = {}
 ) {
   if (!contenedor) {
     return;
   }
 
+  const esModoPersonalizado = Boolean(
+    opciones.esModoPersonalizado ?? estado?.modoActivo === "personalizado"
+  );
+  const soportaSemestre = Boolean(
+    opciones.soportaSemestrePorGrupo ??
+      (estado?.soportaSemestrePorGrupo !== false && !esModoPersonalizado)
+  );
+  const permitirCopiar = Boolean(
+    opciones.permitirCopiarAPersonalizado ?? !esModoPersonalizado
+  );
+  const totalCatalogo = opciones.totalCatalogo ?? estado?.horarios?.length ?? 0;
+
   if (materiasAgrupadas.length === 0) {
-    contenedor.innerHTML = `<div class="rec-empty-cell">No hay materias que coincidan con los filtros actuales.</div>`;
+    contenedor.innerHTML =
+      esModoPersonalizado && totalCatalogo === 0
+        ? renderizarEstadoVacioPersonalizado()
+        : `<div class="rec-empty-cell">No hay materias que coincidan con los filtros actuales.</div>`;
     return;
   }
 
@@ -356,13 +430,15 @@ export function renderizarCatalogoMaterias(
         : "";
       const estaExpandida = materiasExpandidas.has(item.clave);
       const animarLista = estaExpandida && recienExpandida === item.clave;
-      const semsMateria = Array.from(
-        new Set(
-          item.grupos
-            .map((g) => obtenerSemestreDeGrupo(g.grupo))
-            .filter((n) => n !== null)
-        )
-      ).sort((a, b) => a - b);
+      const semsMateria = soportaSemestre
+        ? Array.from(
+            new Set(
+              item.grupos
+                .map((g) => obtenerSemestreDeGrupo(g.grupo))
+                .filter((n) => n !== null)
+            )
+          ).sort((a, b) => a - b)
+        : [];
       const semTexto =
         semsMateria.length > 0
           ? semsMateria.map((n) => formatearEtiquetaSemestre(n, true)).join("/")
@@ -374,10 +450,9 @@ export function renderizarCatalogoMaterias(
             ${item.grupos
               .map((g) => {
                 const grupoSel = estaGrupoSeleccionado(estado, item.clave, g.grupo);
-                const cupoTxt =
-                  g.cupo !== null && g.cupo !== undefined
-                    ? `Cupo ${g.cupo}`
-                    : "Cupo N/D";
+                const tieneCupoNum = g.cupo !== null && g.cupo !== undefined;
+                const cupoTxt = tieneCupoNum ? `Cupo ${g.cupo}` : "Cupo N/D";
+                const mostrarCupo = !esModoPersonalizado || tieneCupoNum;
                 const sinCupo = g.cupo === 0;
                 const esNoPresencial = obtenerPesoEnLineaRegistro(g) > 0;
                 const etiquetaModalidad = obtenerEtiquetaModalidad(g);
@@ -396,24 +471,10 @@ export function renderizarCatalogoMaterias(
                         }</span>
                         <span>GPO ${escapeHtml(g.grupo)}</span>
                       </button>
-                      <details class="row-actions-menu">
-                        <summary class="row-actions-trigger" title="Opciones de grupo y docente" aria-label="Opciones">···</summary>
-                        <div class="row-actions-popover">
-                          ${
-                            g.profesor
-                              ? `<button type="button" class="row-actions-item" data-excluir-profesor="${escapeHtml(
-                                  g.profesor
-                                )}">Excluir profesor</button>`
-                              : ""
-                          }
-                          <button type="button" class="row-actions-item" data-excluir-grupo="${escapeHtml(
-                            `${g.clv_materia}:${g.grupo}`
-                          )}">Excluir grupo</button>
-                          <button type="button" class="row-actions-item" data-fijar-manual="${escapeHtml(
-                            g.id || `${g.clv_materia}:${g.grupo}`
-                          )}">Probar en manual</button>
-                        </div>
-                      </details>
+                      ${renderizarAccionesFilaCatalogo(g, {
+                        esModoPersonalizado,
+                        permitirCopiar,
+                      })}
                     </div>
                     <div class="group-meta-pills">
                       <span class="group-meta-pill ${
@@ -422,9 +483,13 @@ export function renderizarCatalogoMaterias(
                       <span class="group-meta-pill">${escapeHtml(
                         g.salon || "S/S"
                       )}</span>
-                      <span class="group-meta-pill ${
-                        sinCupo ? "is-empty" : ""
-                      }">${escapeHtml(cupoTxt)}</span>
+                      ${
+                        mostrarCupo
+                          ? `<span class="group-meta-pill ${
+                              sinCupo ? "is-empty" : ""
+                            }">${escapeHtml(cupoTxt)}</span>`
+                          : ""
+                      }
                     </div>
                     <div class="group-mini-meta">${escapeHtml(
                       g.profesor || "Sin docente asignado"
@@ -508,14 +573,30 @@ export function renderizarCatalogoPorGrupo(
   estado = {},
   gruposExpandidos = new Set(),
   expandirTodos = false,
-  recienExpandido = ""
+  recienExpandido = "",
+  opciones = {}
 ) {
   if (!contenedor) {
     return;
   }
 
+  const esModoPersonalizado = Boolean(
+    opciones.esModoPersonalizado ?? estado?.modoActivo === "personalizado"
+  );
+  const soportaSemestre = Boolean(
+    opciones.soportaSemestrePorGrupo ??
+      (estado?.soportaSemestrePorGrupo !== false && !esModoPersonalizado)
+  );
+  const permitirCopiar = Boolean(
+    opciones.permitirCopiarAPersonalizado ?? !esModoPersonalizado
+  );
+  const totalCatalogo = opciones.totalCatalogo ?? estado?.horarios?.length ?? 0;
+
   if (gruposAgrupados.length === 0) {
-    contenedor.innerHTML = `<div class="rec-empty-cell">No hay grupos que coincidan con los filtros actuales.</div>`;
+    contenedor.innerHTML =
+      esModoPersonalizado && totalCatalogo === 0
+        ? renderizarEstadoVacioPersonalizado()
+        : `<div class="rec-empty-cell">No hay grupos que coincidan con los filtros actuales.</div>`;
     return;
   }
 
@@ -528,7 +609,7 @@ export function renderizarCatalogoPorGrupo(
       ).length;
       const todasElegidas =
         item.totalMaterias > 0 && elegidasCount === item.totalMaterias;
-      const semNum = obtenerSemestreDeGrupo(item.grupo);
+      const semNum = soportaSemestre ? obtenerSemestreDeGrupo(item.grupo) : null;
       const semBadge =
         semNum !== null ? formatearEtiquetaSemestre(semNum, true) : "";
       const grupoTieneEnLinea = item.registros.some(
@@ -546,10 +627,9 @@ export function renderizarCatalogoPorGrupo(
                   clave,
                   grupoRegistro
                 );
-                const cupoTxt =
-                  r.cupo !== null && r.cupo !== undefined
-                    ? `Cupo ${r.cupo}`
-                    : "Cupo N/D";
+                const tieneCupoNum = r.cupo !== null && r.cupo !== undefined;
+                const cupoTxt = tieneCupoNum ? `Cupo ${r.cupo}` : "Cupo N/D";
+                const mostrarCupo = !esModoPersonalizado || tieneCupoNum;
                 const sinCupo = r.cupo === 0;
                 const esNoPresencial = obtenerPesoEnLineaRegistro(r) > 0;
                 const etiquetaModalidad = obtenerEtiquetaModalidad(r);
@@ -577,9 +657,13 @@ export function renderizarCatalogoPorGrupo(
                             <span class="group-meta-pill">${escapeHtml(
                               r.salon || "S/S"
                             )}</span>
-                            <span class="group-meta-pill ${
-                              sinCupo ? "is-empty" : ""
-                            }">${escapeHtml(cupoTxt)}</span>
+                            ${
+                              mostrarCupo
+                                ? `<span class="group-meta-pill ${
+                                    sinCupo ? "is-empty" : ""
+                                  }">${escapeHtml(cupoTxt)}</span>`
+                                : ""
+                            }
                             ${
                               esNoPresencial
                                 ? `<span class="group-meta-pill is-online">${escapeHtml(
@@ -596,24 +680,10 @@ export function renderizarCatalogoPorGrupo(
                           )}</span>
                         </div>
                       </button>
-                      <details class="row-actions-menu">
-                        <summary class="row-actions-trigger" title="Opciones de grupo y docente" aria-label="Opciones">···</summary>
-                        <div class="row-actions-popover">
-                          ${
-                            r.profesor
-                              ? `<button type="button" class="row-actions-item" data-excluir-profesor="${escapeHtml(
-                                  r.profesor
-                                )}">Excluir profesor</button>`
-                              : ""
-                          }
-                          <button type="button" class="row-actions-item" data-excluir-grupo="${escapeHtml(
-                            `${clave}:${r.grupo}`
-                          )}">Excluir grupo</button>
-                          <button type="button" class="row-actions-item" data-fijar-manual="${escapeHtml(
-                            r.id || `${clave}:${r.grupo}`
-                          )}">Probar en manual</button>
-                        </div>
-                      </details>
+                      ${renderizarAccionesFilaCatalogo(r, {
+                        esModoPersonalizado,
+                        permitirCopiar,
+                      })}
                     </div>
                   </div>
                 `;
@@ -1074,7 +1144,7 @@ export function renderizarComparadorManual(
     .join("");
 }
 
-function calcularRangoHoras(registros = []) {
+export function calcularRangoHoras(registros = []) {
   let minHora = 7;
   let maxHora = 22;
 
@@ -1086,7 +1156,10 @@ function calcularRangoHoras(registros = []) {
       }
     }
   }
-  return { minHora, maxHora };
+  return {
+    minHora: Math.max(0, minHora),
+    maxHora: Math.min(24, maxHora),
+  };
 }
 
 /**

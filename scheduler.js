@@ -135,6 +135,8 @@ export function minutosAHora(minutos) {
 
 /**
  * Deduce el número de semestre a partir del código de grupo de FES Aragón.
+ * Capacidad específica de catálogos oficiales de FES Aragón; no debe aplicarse
+ * en modo personalizado ni en escuelas donde el grupo no codifique el semestre.
  *
  * En claves de 4+ dígitos (p. ej. `1557` o `81101`), el 2° dígito de los últimos
  * 4 dígitos indica el semestre: `1`–`9` → 1°–9° semestre, y `0` → 10° / optativas.

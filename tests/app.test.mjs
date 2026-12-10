@@ -9,19 +9,29 @@ import {
   agruparPorMateria,
   cargarDataset,
   cargarIndiceDatasets,
+  codificarHorarioHash,
   consolidarRegistrosPorGrupoMateria,
   crearControladorHorarios,
+  decodificarHorarioHash,
   estaGrupoSeleccionadoParaMateria,
+  exportarCatalogoPersonalizadoJSON,
   filtrarHorarios,
   formatearEtiquetaSemestre,
+  generarClaveMateriaPersonalizada,
+  importarCatalogoPersonalizadoJSON,
+  normalizarRegistroPersonalizado,
   normalizarTexto,
   obtenerCatalogosDeFiltros,
   obtenerSemestreDeGrupo,
+  parsearTextoHorariosPersonalizados,
 } from "../app.js";
 import {
   calcularCarrilesSolapados,
+  calcularRangoHoras,
   escapeHtml,
+  renderizarCatalogoMaterias,
   renderizarCatalogoPorGrupo,
+  renderizarGrillaSemanal,
   renderizarMateriasSeleccionadas,
 } from "../render.js";
 
@@ -841,4 +851,272 @@ test("renderizarCatalogoPorGrupo y renderizarMateriasSeleccionadas reflejan solo
     new Map([["1500", "ALGORITMOS"]])
   );
   assert.match(chipContenedor.innerHTML, /GPO 1557/);
+});
+
+test("normalizarRegistroPersonalizado evita colisiones sin clave y mantiene cupo null y tipo_clase explícito", () => {
+  const r1 = normalizarRegistroPersonalizado({
+    materia: "Física Computacional",
+    grupo: "G1",
+    bloques: [{ dia: "LU", inicio: "06:00", fin: "07:30" }],
+  });
+  const r2 = normalizarRegistroPersonalizado({
+    materia: "Inglés Técnico",
+    grupo: "G1",
+    tipo_clase: "virtual",
+    bloques: [{ dia: "VI", inicio: "21:30", fin: "23:00" }],
+  });
+  const r1Grupo2 = normalizarRegistroPersonalizado({
+    materia: "fisica computacional",
+    grupo: "G2",
+    bloques: [{ dia: "MA", inicio: "08:00", fin: "10:00" }],
+  });
+
+  assert.match(r1.clv_materia, /^USR_/);
+  assert.match(r2.clv_materia, /^USR_/);
+  assert.notEqual(r1.clv_materia, r2.clv_materia);
+  assert.equal(r1.clv_materia, r1Grupo2.clv_materia);
+  assert.equal(r1.clv_materia, generarClaveMateriaPersonalizada("Física Computacional"));
+  assert.equal(r1.cupo, null);
+  assert.equal(r1.tipo_clase, "PRESENCIAL");
+  assert.equal(r2.tipo_clase, "A DISTANCIA");
+  assert.equal(r1.bloques[0].hora_texto, "06:00-07:30");
+
+  // No se fusionan silenciosamente en consolidarRegistrosPorGrupoMateria aunque ambos sean G1
+  const consolidados = consolidarRegistrosPorGrupoMateria([r1, r2]);
+  assert.equal(consolidados.length, 2);
+});
+
+test("parsearTextoHorariosPersonalizados procesa múltiples franjas y reporta errores por línea", () => {
+  const texto = [
+    "# Comentario",
+    "Cálculo Vectorial | G1 | LU MI VI 07:00-09:00 | PRESENCIAL | Dra. Ruiz | B204",
+    "Línea inválida sin horario",
+    "Laboratorio Electrónica | L2 | MA 11:00-13:00, JU 11:00-12:00 | HIBRIDO",
+  ].join("\n");
+
+  const { registros, errores } = parsearTextoHorariosPersonalizados(texto);
+  assert.equal(registros.length, 2);
+  assert.equal(registros[0].bloques.length, 3);
+  assert.equal(registros[0].profesor, "Dra. Ruiz");
+  assert.equal(registros[1].bloques.length, 2);
+  assert.equal(registros[1].tipo_clase, "HIBRIDO");
+  assert.equal(errores.length, 1);
+  assert.equal(errores[0].linea, 3);
+});
+
+test("exportar/importar JSON y codificar/decodificar URL hash preservan el catálogo personalizado", async () => {
+  const entrada = [
+    normalizarRegistroPersonalizado({
+      materia: "Álgebra Lineal",
+      clv_materia: "ALG101",
+      grupo: "G1",
+      profesor: "Mtro. Salas",
+      salon: "C-12",
+      bloques: [
+        { dia: "LU", inicio: "06:00", fin: "08:00" },
+        { dia: "MI", inicio: "06:00", fin: "08:00" },
+      ],
+    }),
+  ];
+
+  const payloadJson = exportarCatalogoPersonalizadoJSON(entrada, { nombre_plan: "Plan Extra" });
+  const importado = importarCatalogoPersonalizadoJSON(JSON.stringify(payloadJson));
+  assert.equal(importado.metadata.soporta_semestre_grupo, false);
+  assert.equal(importado.horarios.length, 1);
+  assert.equal(importado.horarios[0].clv_materia, "ALG101");
+
+  const hash = await codificarHorarioHash(entrada);
+  assert.ok(hash.startsWith("z1.") || hash.startsWith("u1."));
+  const decodificado = await decodificarHorarioHash(`#c=${hash}`);
+  assert.equal(decodificado.length, 1);
+  assert.equal(decodificado[0].materia, "Álgebra Lineal");
+  assert.equal(decodificado[0].bloques.length, 2);
+  assert.equal(decodificado[0].bloques[0].inicio_min, 360);
+});
+
+test("slices aislados por modo, CRUD personalizado, clonado híbrido y soportaSemestrePorGrupo", () => {
+  const fesHorarios = [
+    {
+      id: "35_12_1500_1557",
+      clv_materia: "1500",
+      grupo: "1557",
+      semestre: "35",
+      carrera: "12",
+      materia: "ALGORITMOS",
+      profesor: "DOCENTE FES",
+      salon: "A101",
+      cupo: 10,
+      tipo_clase: "PRESENCIAL",
+      bloques: [{ dia: "LU", hora_texto: "07:00-09:00", inicio_min: 420, fin_min: 540 }],
+    },
+  ];
+
+  const ctrl = crearControladorHorarios({ horarios: fesHorarios });
+  ctrl.actualizarFiltros({ cupoMinimo: 5, soloPresenciales: true });
+  ctrl.alternarMateriaSeleccionada("1500");
+  assert.equal(ctrl.obtenerEstado().soportaSemestrePorGrupo, true);
+  assert.equal(ctrl.obtenerCatalogos().semestresGrupo.length, 1);
+
+  // Cambiar a modo personalizado mantiene aislado el slice de catálogo y arranca sin filtros heredados
+  ctrl.cambiarModo("personalizado");
+  assert.equal(ctrl.obtenerModoActivo(), "personalizado");
+  assert.equal(ctrl.obtenerEstado().filtros.cupoMinimo, null);
+  assert.equal(ctrl.obtenerEstado().filtros.soloPresenciales, false);
+  assert.equal(ctrl.obtenerEstado().materiasSeleccionadas.length, 0);
+  assert.equal(ctrl.obtenerEstado().soportaSemestrePorGrupo, false);
+
+  // Grupo "2026" en personalizado no debe producir falso positivo de semestre
+  const g1 = ctrl.guardarRegistroPersonalizado({
+    materia: "Inglés B2",
+    grupo: "2026",
+    bloques: [{ dia: "MA", inicio: "06:00", fin: "07:30" }],
+  });
+  assert.equal(ctrl.obtenerCatalogos().semestresGrupo.length, 0);
+  assert.equal(ctrl.obtenerHorariosFiltrados().length, 1);
+
+  // Duplicar, editar y eliminar en modo personalizado
+  const dup = ctrl.duplicarRegistroPersonalizado(g1.id);
+  assert.equal(dup.grupo, "2026-2");
+  assert.equal(ctrl.obtenerEstado().horarios.length, 2);
+
+  ctrl.alternarMateriaSeleccionada(g1.clv_materia);
+  ctrl.eliminarRegistroPersonalizado(dup.id);
+  assert.equal(ctrl.obtenerEstado().horarios.length, 1);
+  assert.deepEqual(ctrl.obtenerEstado().materiasSeleccionadas, [g1.clv_materia]);
+
+  // Clonar desde FES Aragón al personalizado sin duplicar en segunda llamada
+  const clon1 = ctrl.copiarAlModoPersonalizado(fesHorarios);
+  const clon2 = ctrl.copiarAlModoPersonalizado(fesHorarios);
+  assert.equal(clon1.agregados, 1);
+  assert.equal(clon2.agregados, 0);
+  assert.equal(clon2.omitidos, 1);
+
+  // Combinar materia clonada oficial + materia personalizada en el motor
+  ctrl.seleccionarMaterias([g1.clv_materia, "1500"]);
+  const resHibrido = ctrl.generarHorariosRecomendados();
+  assert.equal(resHibrido.recomendaciones.length, 1);
+  assert.equal(resHibrido.recomendaciones[0].registros.length, 2);
+
+  // Serializar e hidratar slice personalizado conserva selecciones y horarios
+  const snapshot = ctrl.serializarSlicePersonalizado();
+  const ctrlNuevo = crearControladorHorarios({ horarios: fesHorarios });
+  ctrlNuevo.hidratarSlicePersonalizado(snapshot);
+  ctrlNuevo.cambiarModo("personalizado");
+  assert.equal(ctrlNuevo.obtenerEstado().horarios.length, 2);
+  assert.equal(ctrlNuevo.obtenerEstado().materiasSeleccionadas.length, 2);
+
+  // Volver a modo catálogo conserva todo el estado previo de FES Aragón intacto
+  ctrl.cambiarModo("catalogo");
+  assert.equal(ctrl.obtenerEstado().filtros.cupoMinimo, 5);
+  assert.deepEqual(ctrl.obtenerEstado().materiasSeleccionadas, ["1500"]);
+  assert.equal(ctrl.obtenerEstado().horarios.length, 1);
+});
+
+test("render.js adapta acciones por modo y soporta rango horario 06:00-23:00 en grilla", () => {
+  const vacioEl = { innerHTML: "" };
+  renderizarCatalogoMaterias(
+    vacioEl,
+    [],
+    { modoActivo: "personalizado", horarios: [], soportaSemestrePorGrupo: false },
+    new Set(),
+    ""
+  );
+  assert.match(vacioEl.innerHTML, /data-abrir-modal-personalizado="formulario"/);
+
+  const customReg = normalizarRegistroPersonalizado({
+    materia: "Taller Temprano",
+    grupo: "2026",
+    bloques: [
+      { dia: "LU", inicio: "06:00", fin: "07:30" },
+      { dia: "VI", inicio: "21:30", fin: "23:00" },
+    ],
+  });
+  const matsCustom = agruparPorMateria([customReg]);
+  const contCustom = { innerHTML: "" };
+  renderizarCatalogoMaterias(
+    contCustom,
+    matsCustom,
+    { modoActivo: "personalizado", horarios: [customReg], soportaSemestrePorGrupo: false },
+    new Set([customReg.clv_materia]),
+    ""
+  );
+  assert.match(contCustom.innerHTML, /data-editar-personalizado=/);
+  assert.match(contCustom.innerHTML, /data-duplicar-personalizado=/);
+  assert.match(contCustom.innerHTML, /data-eliminar-personalizado=/);
+  assert.equal(/semester-mini-tag/.test(contCustom.innerHTML), false);
+  assert.equal(/Cupo N\/D/.test(contCustom.innerHTML), false);
+
+  const contFes = { innerHTML: "" };
+  renderizarCatalogoMaterias(
+    contFes,
+    agruparPorMateria([HORARIOS_PRUEBA[0]]),
+    { modoActivo: "catalogo", horarios: [HORARIOS_PRUEBA[0]], soportaSemestrePorGrupo: true },
+    new Set([HORARIOS_PRUEBA[0].clv_materia]),
+    ""
+  );
+  assert.match(contFes.innerHTML, /data-copiar-personalizado=/);
+
+  const rango = calcularRangoHoras([customReg]);
+  assert.equal(rango.minHora, 6);
+  assert.equal(rango.maxHora, 23);
+
+  const grillaEl = { innerHTML: "", classList: { remove() {}, toggle() {} } };
+  renderizarGrillaSemanal(
+    { grillaEl },
+    { registros: [customReg], puntaje: 100, metricas: { diasLibres: 4, totalHuecosMin: 0, totalMinutosSolapamiento: 0 } }
+  );
+  assert.match(grillaEl.innerHTML, />06:00</);
+  assert.match(grillaEl.innerHTML, />22:00</);
+});
+
+test("flujo integrado híbrido: clonar FES Aragón + materia propia + bloque fijo + conflicto + portabilidad", async () => {
+  const datasetPath = path.join(ROOT_DIR, "data", "sem_35_carr_12.json");
+  const jsonReal = JSON.parse(fs.readFileSync(datasetPath, "utf-8"));
+  const fesMuestras = jsonReal.horarios.filter((r) => String(r.clv_materia) === "1500").slice(0, 2);
+  assert.ok(fesMuestras.length > 0);
+
+  const ctrl = crearControladorHorarios({
+    metadata: jsonReal.metadata,
+    horarios: fesMuestras,
+  });
+
+  // Usuario copia opciones reales hacia Personalizado y agrega materia externa + bloque fijo
+  ctrl.copiarAlModoPersonalizado(fesMuestras);
+  ctrl.cambiarModo("personalizado");
+
+  const { registros: pegados, errores } = parsearTextoHorariosPersonalizados(
+    [
+      "Inglés Técnico | T1 | SA 06:00-07:30 | A DISTANCIA | Prof. Luna | VIRTUAL",
+      "Bloque Laboral | FIJO | SA 21:30-23:00 | PRESENCIAL | Empresa | OFICINA",
+    ].join("\n")
+  );
+  assert.equal(errores.length, 0);
+  const resImp = ctrl.importarRegistrosPersonalizados(pegados);
+  assert.equal(resImp.agregados, 2);
+
+  const claves = Array.from(new Set(ctrl.obtenerEstado().horarios.map((r) => r.clv_materia)));
+  ctrl.seleccionarMaterias(claves);
+  const resMotor = ctrl.generarHorariosRecomendados();
+  assert.ok(resMotor.recomendaciones.length > 0);
+  assert.equal(resMotor.recomendaciones[0].registros.length, 3);
+
+  // Conflicto contra bloque fijo en horario empalmado
+  const choque = ctrl.guardarRegistroPersonalizado({
+    materia: "Taller Conflicto",
+    grupo: "C1",
+    bloques: [{ dia: "SA", inicio: "22:00", fin: "23:00" }],
+  });
+  ctrl.seleccionarMaterias([pegados[1].clv_materia, choque.clv_materia]);
+  const resChoque = ctrl.generarHorariosRecomendados();
+  assert.equal(resChoque.recomendaciones.length, 0);
+  assert.equal(resChoque.diagnostico.paresIncompatibles.length, 1);
+
+  // Export/import + hash round-trip sobre todo el catálogo armado
+  const exportado = exportarCatalogoPersonalizadoJSON(ctrl.obtenerEstado().horarios);
+  const reimportado = importarCatalogoPersonalizadoJSON(exportado);
+  assert.equal(reimportado.horarios.length, ctrl.obtenerEstado().horarios.length);
+
+  const hash = await codificarHorarioHash(ctrl.obtenerEstado().horarios);
+  const desdeHash = await decodificarHorarioHash(hash);
+  assert.equal(desdeHash.length, ctrl.obtenerEstado().horarios.length);
 });

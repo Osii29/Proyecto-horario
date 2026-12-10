@@ -22,23 +22,67 @@
       <!-- Barra superior fija -->
       <header class="topbar">
         <div class="topbar-left">
-          <a href="#app-horarios" class="brand-cell" aria-label="Inicio Horarios">
-            <svg
-              class="brand-mark"
-              width="20"
-              height="20"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
+          <details id="workspace-switcher" class="workspace-switcher">
+            <summary
+              class="brand-cell workspace-trigger"
+              aria-label="Cambiar escuela o espacio de horario"
+              title="Cambiar entre FES Aragón y Modo Personalizado"
             >
-              <path
-                d="M3 17L9.5 3H12.2L17 17H14.2L12.9 13.2H7.2L5.8 17H3ZM8.1 10.8H12L10.1 5.6L8.1 10.8Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span class="brand-name">HORARIOS</span>
-            <span id="badge-semestre-activo" class="semester-pill">2027-1</span>
-          </a>
+              <svg
+                class="brand-mark"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 17L9.5 3H12.2L17 17H14.2L12.9 13.2H7.2L5.8 17H3ZM8.1 10.8H12L10.1 5.6L8.1 10.8Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span id="workspace-brand-name" class="brand-name">FES ARAGÓN</span>
+              <span id="badge-semestre-activo" class="semester-pill">2027-1</span>
+              <span class="workspace-chevron" aria-hidden="true">▾</span>
+            </summary>
+
+            <div class="workspace-menu" role="menu" aria-label="Espacios disponibles">
+              <div class="workspace-section-label">INSTITUCIONES</div>
+              <button
+                id="btn-modo-catalogo"
+                type="button"
+                role="menuitemradio"
+                aria-checked="true"
+                data-modo-fuente="catalogo"
+                class="workspace-option is-active"
+              >
+                <span class="workspace-dot is-fes" aria-hidden="true"></span>
+                <span class="workspace-option-text">
+                  <span class="workspace-option-title">FES Aragón · UNAM</span>
+                  <span class="workspace-option-sub">Catálogo oficial de carreras · 2027-1</span>
+                </span>
+                <span class="workspace-option-check" aria-hidden="true">✓</span>
+              </button>
+
+              <div class="workspace-menu-divider"></div>
+              <div class="workspace-section-label">ESPACIO PROPIO</div>
+              <button
+                id="btn-modo-personalizado"
+                type="button"
+                role="menuitemradio"
+                aria-checked="false"
+                data-modo-fuente="personalizado"
+                class="workspace-option"
+              >
+                <span class="workspace-dot is-amber" aria-hidden="true"></span>
+                <span class="workspace-option-text">
+                  <span class="workspace-option-title">Modo Personalizado</span>
+                  <span class="workspace-option-sub">Crea materias, grupos y horarios propios</span>
+                </span>
+                <span class="workspace-option-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </details>
 
           <button
             id="btn-toggle-sidebar"
@@ -62,13 +106,35 @@
           </button>
         </div>
 
-        <nav class="topbar-nav" aria-label="Navegación y selector de carrera">
-          <label class="nav-badge-inverted career-badge" title="Cambiar carrera del semestre actual">
-            <span class="badge-prefix">CARRERA</span>
-            <select id="dataset-select" aria-label="Elegir carrera">
-              <option value="">Cargando carreras...</option>
-            </select>
-          </label>
+        <nav class="topbar-nav" aria-label="Navegación y contexto activo">
+          <div class="topbar-context-slot">
+            <label
+              id="career-context-badge"
+              class="nav-badge-inverted career-badge"
+              title="Cambiar carrera del semestre actual"
+            >
+              <span class="badge-prefix">CARRERA</span>
+              <select id="dataset-select" aria-label="Elegir carrera">
+                <option value="">Cargando carreras...</option>
+              </select>
+            </label>
+
+            <div
+              id="custom-context-badge"
+              class="nav-badge-inverted custom-context-badge"
+              hidden
+            >
+              <span class="badge-prefix">MI PLAN</span>
+              <span id="custom-context-count" class="custom-context-count">0 materias</span>
+              <button
+                id="btn-nueva-materia-top"
+                type="button"
+                class="btn-top-cta"
+              >
+                + MATERIA
+              </button>
+            </div>
+          </div>
 
           <a href="#seccion-recomendaciones" class="nav-link" data-nav-target="recomendaciones">RECOMENDACIONES</a>
           <a href="#seccion-grilla" class="nav-link" data-nav-target="grilla">HORARIO</a>
@@ -135,7 +201,7 @@
                   ×
                 </button>
               </div>
-              <div class="semester-filter-row">
+              <div id="fila-filtro-semestre" class="semester-filter-row">
                 <label for="filtro-semestre-grupo" class="field-label semester-inline-label">
                   SEMESTRE
                 </label>
@@ -147,6 +213,28 @@
                   <option value="">Todos los semestres</option>
                 </select>
               </div>
+            </div>
+
+            <div id="custom-toolbar" class="custom-toolbar" hidden>
+              <button id="btn-custom-nueva" type="button" class="custom-tool-btn is-primary">
+                + Nueva materia
+              </button>
+              <button id="btn-custom-importar" type="button" class="custom-tool-btn">
+                Importar
+              </button>
+              <details id="menu-custom-mas" class="dropdown-menu custom-more-menu">
+                <summary class="custom-tool-btn custom-more-trigger" aria-label="Más opciones">
+                  MÁS ▾
+                </summary>
+                <div class="dropdown-panel" role="menu">
+                  <button id="btn-custom-exportar" type="button" class="dropdown-item" role="menuitem">
+                    Exportar JSON
+                  </button>
+                  <button id="btn-custom-compartir" type="button" class="dropdown-item" role="menuitem">
+                    Compartir enlace
+                  </button>
+                </div>
+              </details>
             </div>
 
             <div class="catalog-mode-switch" role="group" aria-label="Modo de agrupación del catálogo" style="--tab-index: 0">
@@ -273,7 +361,7 @@
               </div>
             </section>
 
-            <details class="submenu-card">
+            <details id="submenu-cupo" class="submenu-card">
               <summary class="submenu-summary">
                 <span class="submenu-title">Cupo mínimo</span>
                 <span class="submenu-right">
@@ -306,7 +394,7 @@
               </div>
             </details>
 
-            <details class="submenu-card">
+            <details id="submenu-cupo" class="submenu-card">
               <summary class="submenu-summary">
                 <span class="submenu-title">Exclusiones</span>
                 <span class="submenu-right">
@@ -353,7 +441,7 @@
               </div>
             </details>
 
-            <details class="submenu-card">
+            <details id="submenu-cupo" class="submenu-card">
               <summary class="submenu-summary">
                 <span class="submenu-title">Solapamientos</span>
                 <span class="submenu-right">
@@ -393,7 +481,7 @@
               </div>
             </details>
 
-            <details class="submenu-card">
+            <details id="submenu-cupo" class="submenu-card">
               <summary class="submenu-summary">
                 <span class="submenu-title">Ajuste avanzado de pesos</span>
                 <span class="submenu-right">
@@ -483,6 +571,14 @@
               </div>
 
               <div class="selection-actions">
+                <button
+                  id="btn-copiar-seleccion-personalizado"
+                  type="button"
+                  class="btn-outline btn-xs"
+                  hidden
+                >
+                  COPIAR A PERSONALIZADO
+                </button>
                 <button id="btn-limpiar-seleccion" type="button" class="btn-outline btn-xs" hidden>
                   LIMPIAR
                 </button>
@@ -616,6 +712,182 @@
         aria-live="polite"
         aria-atomic="true"
       ></div>
+
+      <!-- Editor modal desacoplado para Modo Personalizado -->
+      <dialog
+        id="modal-editor-personalizado"
+        class="custom-modal"
+        aria-labelledby="modal-editor-titulo"
+      >
+        <div class="custom-modal-shell">
+          <div class="custom-modal-head">
+            <div>
+              <span class="mono-overline">MODO PERSONALIZADO</span>
+              <h2 id="modal-editor-titulo" class="custom-modal-title">Agregar materia o grupo</h2>
+            </div>
+            <button
+              id="btn-cerrar-modal-editor"
+              type="button"
+              class="btn-outline btn-xs"
+              aria-label="Cerrar editor"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="custom-modal-tabs" role="tablist" aria-label="Método de captura">
+            <button
+              id="tab-modal-formulario"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-modal-tab="formulario"
+              class="custom-modal-tab is-active"
+            >
+              Formulario rápido
+            </button>
+            <button
+              id="tab-modal-importar"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-modal-tab="importar"
+              class="custom-modal-tab"
+            >
+              Pegado rápido / JSON
+            </button>
+          </div>
+
+          <div id="panel-modal-formulario" class="custom-modal-body" role="tabpanel">
+            <form id="form-materia-personalizada" class="custom-form">
+              <input id="custom-input-id" type="hidden" value="" />
+
+              <div class="custom-form-grid">
+                <div class="field-group custom-span-2">
+                  <label for="custom-input-materia" class="field-label">NOMBRE DE LA ASIGNATURA *</label>
+                  <input
+                    id="custom-input-materia"
+                    type="text"
+                    list="datalist-materias-custom"
+                    class="input-control"
+                    placeholder="Ej. Cálculo Vectorial, Inglés B2, Trabajo..."
+                    required
+                  />
+                  <datalist id="datalist-materias-custom"></datalist>
+                </div>
+
+                <div class="field-group">
+                  <label for="custom-input-grupo" class="field-label">GRUPO / OPCIÓN</label>
+                  <input
+                    id="custom-input-grupo"
+                    type="text"
+                    class="input-control"
+                    value="G1"
+                    placeholder="Ej. G1, A, 1557"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <label for="custom-input-clave" class="field-label">CLAVE (OPCIONAL)</label>
+                  <input
+                    id="custom-input-clave"
+                    type="text"
+                    class="input-control"
+                    placeholder="Auto (USR_...)"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <label for="custom-input-modalidad" class="field-label">MODALIDAD</label>
+                  <select id="custom-input-modalidad" class="select-control">
+                    <option value="PRESENCIAL">PRESENCIAL</option>
+                    <option value="A DISTANCIA">A DISTANCIA</option>
+                    <option value="HIBRIDO">HÍBRIDO</option>
+                    <option value="SEMIPRESENCIAL">SEMIPRESENCIAL</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label for="custom-input-salon" class="field-label">SALÓN / LUGAR</label>
+                  <input
+                    id="custom-input-salon"
+                    type="text"
+                    class="input-control"
+                    placeholder="Ej. A204, VIRTUAL"
+                  />
+                </div>
+
+                <div class="field-group custom-span-2">
+                  <label for="custom-input-profesor" class="field-label">DOCENTE O NOTA (OPCIONAL)</label>
+                  <input
+                    id="custom-input-profesor"
+                    type="text"
+                    class="input-control"
+                    placeholder="Ej. Dra. Ruiz o Bloque laboral"
+                  />
+                </div>
+              </div>
+
+              <div class="custom-franjas-section">
+                <div class="custom-franjas-head">
+                  <span class="field-label">DÍAS Y HORARIO</span>
+                  <button id="btn-agregar-franja" type="button" class="btn-outline btn-xs">
+                    + Añadir otra franja
+                  </button>
+                </div>
+                <div id="custom-franjas-lista" class="custom-franjas-lista"></div>
+              </div>
+
+              <div id="custom-form-error" class="custom-feedback is-error" hidden></div>
+
+              <div class="custom-modal-footer">
+                <button id="btn-cancelar-modal-custom" type="button" class="btn-outline">
+                  Cancelar
+                </button>
+                <button id="btn-guardar-materia-custom" type="submit" class="btn-primary-swiss">
+                  Guardar materia
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="panel-modal-importar" class="custom-modal-body" role="tabpanel" hidden>
+            <div class="field-group">
+              <label for="custom-textarea-pegar" class="field-label">
+                PEGADO RÁPIDO POR LÍNEAS (MATERIA | GRUPO | DÍAS HH:MM-HH:MM | MODALIDAD | DOCENTE | SALÓN)
+              </label>
+              <textarea
+                id="custom-textarea-pegar"
+                class="input-control custom-textarea"
+                rows="6"
+                placeholder="Cálculo Vectorial | G1 | LU MI VI 07:00-09:00 | PRESENCIAL | Dra. Ruiz | B204&#10;Inglés B2 | T1 | MA 06:00-07:30, JU 06:00-07:30 | A DISTANCIA&#10;Trabajo | FIJO | SA 09:00-14:00 | PRESENCIAL"
+              ></textarea>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="custom-import-reemplazar" type="checkbox" />
+              <span>Reemplazar catálogo personalizado actual al importar</span>
+            </label>
+
+            <div class="custom-import-actions">
+              <button id="btn-aplicar-pegado" type="button" class="btn-primary-swiss">
+                Agregar desde texto
+              </button>
+              <input
+                id="custom-input-archivo-json"
+                type="file"
+                accept=".json,application/json"
+                hidden
+              />
+              <button id="btn-cargar-archivo-json" type="button" class="btn-outline">
+                Importar archivo .json
+              </button>
+            </div>
+
+            <div id="custom-import-feedback" class="custom-feedback" hidden></div>
+          </div>
+        </div>
+      </dialog>
     </div>
   </body>
 </html>

@@ -1,0 +1,56 @@
+{
+  "specsDir": ".specops",
+  "vertical": "fullstack",
+  "templates": {
+    "feature": "default",
+    "bugfix": "default",
+    "refactor": "default",
+    "design": "default",
+    "tasks": "default"
+  },
+  "team": {
+    "conventions": [
+      "Keep frontend files in the repository root as zero-bundler ES modules for direct GitHub Pages deployment",
+      "Keep scheduler.js completely pure without DOM or browser globals so all tests run directly in Node.js",
+      "Keep render.js free of top-level DOM/window access on module import",
+      "Write unit tests with node:test for JS modules and unittest for Python ETL scripts",
+      "Maintain exact Branch-and-Bound admissibility against exhaustive evaluation across presets",
+      "Preserve Dark Swiss Architectural Studio design tokens aligned with docs/design-dna.json and styles.css",
+      "Write user-facing UI labels, diagnostics, and documentation in Spanish",
+      "Handle network, JSON, and irregular schedule block errors explicitly with clear diagnostics"
+    ],
+    "reviewRequired": true,
+    "specReview": {
+      "enabled": true,
+      "minApprovals": 1,
+      "allowSelfApproval": true
+    },
+    "taskTracking": "none",
+    "codeReview": {
+      "required": false,
+      "minApprovals": 1,
+      "requireTests": true
+    }
+  },
+  "implementation": {
+    "autoCommit": false,
+    "createPR": false,
+    "validateReferences": "warn",
+    "gitCheckpointing": false,
+    "pipelineMaxCycles": 3,
+    "evaluation": {
+      "enabled": true,
+      "minScore": 7,
+      "maxIterations": 2,
+      "perTask": false,
+      "exerciseTests": true
+    }
+  },
+  "dependencySafety": {
+    "enabled": true,
+    "severityThreshold": "medium",
+    "autoFix": false,
+    "allowedAdvisories": [],
+    "scanScope": "spec"
+  }
+}

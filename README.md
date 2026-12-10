@@ -1,6 +1,6 @@
 # Sistema de Consulta y Recomendación de Horarios
 
-Aplicación web estática (arquitectura JAMstack) orientada a consultar horarios del semestre vigente para todas las carreras activas de FES Aragón, aplicar filtros multiparámetro y generar combinaciones semanales optimizadas mediante backtracking con detección de choques y tolerancia configurable de solapamiento.
+Aplicación web estática (arquitectura JAMstack) orientada a consultar horarios del semestre vigente para todas las carreras activas de FES Aragón y armar horarios en **Modo Personalizado** (asignaturas, grupos y franjas propias de `06:00` a `23:00` o clonadas desde el catálogo oficial), aplicando filtros multiparámetro y generando combinaciones semanales optimizadas mediante backtracking con detección de choques y tolerancia configurable de solapamiento.
 
 ---
 
@@ -9,11 +9,16 @@ Aplicación web estática (arquitectura JAMstack) orientada a consultar horarios
 ```text
 proyecto-horarios/
 ├── .nojekyll                 # Desactiva Jekyll en GitHub Pages
-├── index.html                # Interfaz Dark Swiss Architectural Studio (panel colapsable en 3 pestañas)
+├── .specops.json             # Configuración de desarrollo dirigido por specs (SpecOps)
+├── .specops/
+│   ├── index.json            # Índice automático de especificaciones
+│   ├── steering/             # Contexto persistente (product, tech, structure, dependencies, repo-map)
+│   └── memory/               # Memoria de decisiones y patrones entre specs
+├── index.html                # Interfaz Dark Swiss Architectural Studio (modos Catálogo | Personalizado y modal editor)
 ├── styles.css                # Sistema visual reticular, responsivo y @media print
-├── render.js                 # Renderizado DOM, carriles de choque y exportación PNG
+├── render.js                 # Renderizado DOM, rango 06:00-23:00, acciones por modo y exportación PNG
 ├── scheduler.js              # Motor puro: choques, backtracking, métricas, puntaje y diagnóstico
-├── app.js                    # Estado, carga de carreras, filtros y vinculación de eventos UI
+├── app.js                    # Slices por modo, persistencia localStorage/JSON/#c=, filtros y eventos UI
 ├── etl/
 │   ├── conexion.py           # Cliente de queysA.php (tipo=0,1,2,4), limpieza y normalización
 │   └── build_data.py         # Orquestador automático para último semestre y todas las carreras
@@ -103,3 +108,15 @@ Ejecutar las pruebas del motor, controlador y utilidades de renderizado (Node.js
 ```bash
 node --no-warnings --test tests/scheduler.test.mjs tests/app.test.mjs
 ```
+
+---
+
+## Flujo de desarrollo con SpecOps
+
+El repositorio está configurado para trabajar de forma dirigida por especificaciones mediante `.specops.json` y `.specops/`:
+
+- `/specops <descripción>`: crea una especificación completa (`requirements.md` / `bugfix.md` / `refactor.md`, `design.md`, `tasks.md` e `implementation.md`), ejecuta la revisión y luego implementa y valida cada tarea.
+- `/specops map`: regenera `.specops/steering/repo-map.md` cuando cambie la estructura del proyecto.
+- `/specops steering`: consulta o actualiza los archivos de contexto persistente en `.specops/steering/`.
+- `/specops memory`: consulta decisiones arquitectónicas y patrones acumulados en `.specops/memory/`.
+- `/specops view`: lista o inspecciona las especificaciones registradas en `.specops/index.json`.

@@ -1,0 +1,44 @@
+{
+  "id": "modo-horario-personalizado",
+  "type": "feature",
+  "status": "implementing",
+  "depth": "standard",
+  "version": "1.0.0",
+  "created": "2026-12-10T05:50:31Z",
+  "updated": "2026-12-10T05:57:19Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "Osiel Carapia"
+  },
+  "reviewers": [
+    {
+      "name": "Osiel Carapia",
+      "role": "author",
+      "status": "approved"
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": [
+    {
+      "reviewer": "Osiel Carapia",
+      "selfApproval": true,
+      "timestamp": "2026-12-10T05:57:19Z"
+    }
+  ],
+  "requiredApprovals": 1,
+  "specDependencies": [],
+  "relatedSpecs": [],
+  "evaluation": {
+    "spec": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Criteria Testability": 9,
+        "Criteria Completeness": 9,
+        "Design Coherence": 9,
+        "Task Coverage": 9
+      }
+    }
+  }
+}

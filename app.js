@@ -85,6 +85,429 @@ export function normalizarTexto(texto) {
     .replace(/\s+/g, " ");
 }
 
+const MODALIDADES_VALIDAS = new Set([
+  "PRESENCIAL",
+  "A DISTANCIA",
+  "HIBRIDO",
+  "SEMIPRESENCIAL",
+  "SIN ESPECIFICAR",
+]);
+
+function sanitizarTokenId(valor, fallback = "X") {
+  const limpio = String(valor || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return limpio || fallback;
+}
+
+/**
+ * Genera una clave determinista con prefijo `USR_` a partir del nombre normalizado
+ * de la asignatura, evitando colisiones silenciosas en materias sin clave oficial.
+ */
+export function generarClaveMateriaPersonalizada(nombreMateria) {
+  const base = normalizarTexto(nombreMateria);
+  if (!base) {
+    return "USR_000000";
+  }
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < base.length; i += 1) {
+    hash ^= base.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const token = (hash >>> 0).toString(36).toUpperCase().padStart(6, "0");
+  return `USR_${token}`;
+}
+
+function normalizarModalidadPersonalizada(valor) {
+  const texto = normalizarTexto(valor).toUpperCase();
+  if (!texto) {
+    return "PRESENCIAL";
+  }
+  if (texto === "VIRTUAL" || texto === "EN LINEA" || texto === "ONLINE") {
+    return "A DISTANCIA";
+  }
+  if (MODALIDADES_VALIDAS.has(texto)) {
+    return texto;
+  }
+  if (texto.includes("DISTANCIA")) return "A DISTANCIA";
+  if (texto.includes("HIBR")) return "HIBRIDO";
+  if (texto.includes("SEMI")) return "SEMIPRESENCIAL";
+  if (texto.includes("PRESEN")) return "PRESENCIAL";
+  return String(valor).trim().toUpperCase();
+}
+
+function normalizarBloquesPersonalizados(bloquesEntrada = []) {
+  if (!Array.isArray(bloquesEntrada)) {
+    throw new Error("Los bloques horarios deben enviarse como arreglo.");
+  }
+  const ordenDias = new Map(DIAS_SEMANA.map((d, i) => [d, i]));
+  const vistos = new Set();
+  const resultado = [];
+
+  for (const raw of bloquesEntrada) {
+    if (!raw || typeof raw !== "object") {
+      throw new Error("Cada bloque horario debe ser un objeto válido.");
+    }
+    const dia = String(raw.dia || "")
+      .trim()
+      .toUpperCase();
+    if (!ordenDias.has(dia)) {
+      throw new Error(`Día horario inválido: "${raw.dia || ""}". Usa LU, MA, MI, JU, VI o SA.`);
+    }
+    const inicioMin = horaAMinutos(raw.inicio_min ?? raw.inicio);
+    const finMin = horaAMinutos(raw.fin_min ?? raw.fin);
+    const bloque = {
+      dia,
+      inicio_min: inicioMin,
+      fin_min: finMin,
+      hora_texto:
+        Number.isFinite(inicioMin) && Number.isFinite(finMin)
+          ? `${minutosAHora(inicioMin)}-${minutosAHora(finMin)}`
+          : "",
+    };
+    if (!esBloqueValido(bloque)) {
+      throw new Error(
+        `Franja horaria inválida en ${dia}: la hora de inicio debe ser menor a la hora de fin.`
+      );
+    }
+    if (raw.salon) {
+      bloque.salon = String(raw.salon).trim();
+    }
+    if (raw.tipo_clase) {
+      bloque.tipo_clase = normalizarModalidadPersonalizada(raw.tipo_clase);
+    }
+    const key = `${bloque.dia}|${bloque.inicio_min}|${bloque.fin_min}`;
+    if (!vistos.has(key)) {
+      vistos.add(key);
+      resultado.push(bloque);
+    }
+  }
+
+  resultado.sort(
+    (a, b) =>
+      (ordenDias.get(a.dia) ?? 99) - (ordenDias.get(b.dia) ?? 99) ||
+      a.inicio_min - b.inicio_min
+  );
+  return resultado;
+}
+
+/**
+ * Normaliza un registro creado o importado en modo personalizado hacia el esquema
+ * canónico compatible con `scheduler.js`, `filtrarHorarios` y `render.js`.
+ */
+export function normalizarRegistroPersonalizado(entrada = {}, opciones = {}) {
+  if (!entrada || typeof entrada !== "object") {
+    throw new Error("El registro personalizado debe ser un objeto válido.");
+  }
+  const materia = String(entrada.materia || "").trim();
+  if (!materia) {
+    throw new Error("El nombre de la materia es obligatorio.");
+  }
+
+  const claveRaw = String(entrada.clv_materia || "")
+    .trim()
+    .toUpperCase();
+  const clvMateria = claveRaw || generarClaveMateriaPersonalizada(materia);
+  const grupo = String(entrada.grupo || "G1").trim() || "G1";
+  const idPorDefecto = `custom_${sanitizarTokenId(clvMateria)}_${sanitizarTokenId(grupo)}`;
+  const conservarId =
+    Boolean(opciones.conservarId) &&
+    typeof entrada.id === "string" &&
+    entrada.id.startsWith("custom_");
+  const id = conservarId ? entrada.id : idPorDefecto;
+
+  const bloques = normalizarBloquesPersonalizados(entrada.bloques || []);
+  const tipoClase = normalizarModalidadPersonalizada(entrada.tipo_clase);
+  const origen = entrada.origen === "clonado" ? "clonado" : "personalizado";
+
+  return {
+    id,
+    clv_materia: clvMateria,
+    grupo,
+    semestre: String(entrada.semestre ?? "custom"),
+    carrera: String(entrada.carrera ?? "personalizado"),
+    materia,
+    profesor: String(entrada.profesor || "").trim(),
+    salon: String(entrada.salon || "").trim(),
+    cupo: Number.isFinite(entrada.cupo) ? entrada.cupo : null,
+    tipo_clase: tipoClase,
+    origen,
+    fijo: Boolean(entrada.fijo),
+    bloques,
+  };
+}
+
+/**
+ * Parsea texto multilínea con formato rápido hacia registros canónicos personalizados:
+ * `Materia | Grupo | DÍAS HH:MM-HH:MM [, DÍAS HH:MM-HH:MM] | Modalidad? | Profesor? | Salón?`
+ */
+export function parsearTextoHorariosPersonalizados(texto = "") {
+  const lineas = String(texto || "").split(/\r?\n/);
+  const registros = [];
+  const errores = [];
+
+  for (let i = 0; i < lineas.length; i += 1) {
+    const rawLinea = lineas[i].trim();
+    if (!rawLinea || rawLinea.startsWith("#")) {
+      continue;
+    }
+
+    const partes = rawLinea.split("|").map((p) => p.trim());
+    if (partes.length < 3) {
+      errores.push({
+        linea: i + 1,
+        texto: rawLinea,
+        motivo: "Se requieren al menos 3 columnas separadas por '|': Materia | Grupo | Días HH:MM-HH:MM.",
+      });
+      continue;
+    }
+
+    const [materia, grupoRaw, horarioRaw, modalidadRaw = "", profesor = "", salon = ""] = partes;
+    const grupo = grupoRaw || "G1";
+
+    try {
+      const bloques = [];
+      const segmentos = horarioRaw
+        .split(/[;,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (segmentos.length === 0 && normalizarModalidadPersonalizada(modalidadRaw) !== "A DISTANCIA") {
+        throw new Error("Falta especificar al menos un día y horario (ej. LU MI 07:00-09:00).");
+      }
+
+      for (const seg of segmentos) {
+        const matchHora = seg.match(/(\d{1,2}:\d{2})\s*[-–aA]\s*(\d{1,2}:\d{2})/);
+        if (!matchHora) {
+          throw new Error(`Formato horario inválido en segmento "${seg}". Usa HH:MM-HH:MM.`);
+        }
+        const diasStr = seg.slice(0, matchHora.index).trim();
+        const dias = diasStr
+          .split(/[\s/]+/)
+          .map((d) => d.trim().toUpperCase())
+          .filter(Boolean);
+        if (dias.length === 0) {
+          throw new Error(`Faltan días antes del horario en "${seg}".`);
+        }
+        for (const dia of dias) {
+          bloques.push({
+            dia,
+            inicio: matchHora[1],
+            fin: matchHora[2],
+          });
+        }
+      }
+
+      registros.push(
+        normalizarRegistroPersonalizado({
+          materia,
+          grupo,
+          tipo_clase: modalidadRaw || "PRESENCIAL",
+          profesor,
+          salon,
+          bloques,
+        })
+      );
+    } catch (err) {
+      errores.push({
+        linea: i + 1,
+        texto: rawLinea,
+        motivo: err?.message || "Error al interpretar la línea.",
+      });
+    }
+  }
+
+  return { registros, errores };
+}
+
+/**
+ * Serializa el catálogo personalizado como JSON compatible con `extraerRegistrosDeDataset`.
+ */
+export function exportarCatalogoPersonalizadoJSON(horarios = [], metadata = {}) {
+  const normalizados = (Array.isArray(horarios) ? horarios : []).map((r) =>
+    normalizarRegistroPersonalizado(r, { conservarId: true })
+  );
+  return {
+    schemaVersion: 1,
+    metadata: {
+      tipo: "personalizado",
+      nombre_plan: metadata?.nombre_plan || "Mi horario personalizado",
+      etiqueta_semestre: "PERSONALIZADO",
+      soporta_semestre_grupo: false,
+      total_registros: normalizados.length,
+    },
+    horarios: normalizados,
+  };
+}
+
+/**
+ * Valida e importa un objeto JSON (o arreglo) de horario personalizado.
+ */
+export function importarCatalogoPersonalizadoJSON(payload) {
+  let objeto = payload;
+  if (typeof payload === "string") {
+    objeto = JSON.parse(payload);
+  }
+  const listaRaw = Array.isArray(objeto)
+    ? objeto
+    : objeto && typeof objeto === "object" && Array.isArray(objeto.horarios)
+    ? objeto.horarios
+    : null;
+
+  if (!listaRaw) {
+    throw new Error(
+      "El archivo JSON no contiene un arreglo válido ni una propiedad 'horarios'."
+    );
+  }
+
+  const normalizados = listaRaw.map((item) => normalizarRegistroPersonalizado(item));
+  return {
+    metadata: {
+      tipo: "personalizado",
+      nombre_plan: objeto?.metadata?.nombre_plan || "Mi horario personalizado",
+      etiqueta_semestre: "PERSONALIZADO",
+      soporta_semestre_grupo: false,
+      total_registros: normalizados.length,
+    },
+    horarios: consolidarRegistrosPorGrupoMateria(normalizados),
+  };
+}
+
+function bytesABase64Url(bytes) {
+  let binario = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return globalThis
+    .btoa(binario)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function base64UrlABytes(texto) {
+  const norm = texto.replace(/-/g, "+").replace(/_/g, "/");
+  const padding = norm.length % 4 === 0 ? "" : "=".repeat(4 - (norm.length % 4));
+  const binario = globalThis.atob(norm + padding);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i += 1) {
+    bytes[i] = binario.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function transformarStreamBytes(bytes, streamCtor) {
+  const stream = new globalThis.ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes);
+      controller.close();
+    },
+  }).pipeThrough(new streamCtor("deflate-raw"));
+
+  const reader = stream.getReader();
+  const partes = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    partes.push(value);
+    total += value.byteLength;
+  }
+  const salida = new Uint8Array(total);
+  let offset = 0;
+  for (const parte of partes) {
+    salida.set(parte, offset);
+    offset += parte.byteLength;
+  }
+  return salida;
+}
+
+/**
+ * Codifica un catálogo personalizado en formato compacto apto para URL hash (`#c=...`).
+ */
+export async function codificarHorarioHash(registros = []) {
+  const diasIndice = new Map(DIAS_SEMANA.map((d, idx) => [d, idx]));
+  const tuplas = (Array.isArray(registros) ? registros : []).map((raw) => {
+    const r = normalizarRegistroPersonalizado(raw, { conservarId: true });
+    return [
+      r.materia,
+      r.clv_materia,
+      r.grupo,
+      r.profesor,
+      r.salon,
+      r.tipo_clase,
+      r.bloques.map((b) => [diasIndice.get(b.dia) ?? 0, b.inicio_min, b.fin_min]),
+    ];
+  });
+
+  const jsonBytes = new globalThis.TextEncoder().encode(JSON.stringify(tuplas));
+  if (typeof globalThis.CompressionStream === "function") {
+    const comprimidos = await transformarStreamBytes(jsonBytes, globalThis.CompressionStream);
+    return `z1.${bytesABase64Url(comprimidos)}`;
+  }
+  return `u1.${bytesABase64Url(jsonBytes)}`;
+}
+
+/**
+ * Decodifica un payload `#c=...` generado por `codificarHorarioHash`.
+ */
+export async function decodificarHorarioHash(hashTexto = "") {
+  const limpio = String(hashTexto || "")
+    .trim()
+    .replace(/^#/, "")
+    .replace(/^c=/, "");
+  if (!limpio) {
+    throw new Error("El enlace compartido no contiene datos de horario.");
+  }
+
+  let bytesJson = null;
+  if (limpio.startsWith("z1.")) {
+    if (typeof globalThis.DecompressionStream !== "function") {
+      throw new Error("Este entorno no soporta descompresión deflate-raw.");
+    }
+    const comprimidos = base64UrlABytes(limpio.slice(3));
+    bytesJson = await transformarStreamBytes(comprimidos, globalThis.DecompressionStream);
+  } else if (limpio.startsWith("u1.")) {
+    bytesJson = base64UrlABytes(limpio.slice(3));
+  } else {
+    throw new Error("Versión de enlace compartido no reconocida.");
+  }
+
+  const textoJson = new globalThis.TextDecoder().decode(bytesJson);
+  const tuplas = JSON.parse(textoJson);
+  if (!Array.isArray(tuplas)) {
+    throw new Error("Estructura interna inválida en el enlace compartido.");
+  }
+
+  const registros = tuplas.map((t) => {
+    if (!Array.isArray(t) || t.length < 7) {
+      throw new Error("Elemento inválido dentro del enlace compartido.");
+    }
+    const [materia, clv_materia, grupo, profesor, salon, tipo_clase, bloquesTuplas] = t;
+    const bloques = Array.isArray(bloquesTuplas)
+      ? bloquesTuplas.map(([diaIdx, inicio_min, fin_min]) => ({
+          dia: DIAS_SEMANA[diaIdx] || "",
+          inicio_min,
+          fin_min,
+        }))
+      : [];
+    return normalizarRegistroPersonalizado({
+      materia,
+      clv_materia,
+      grupo,
+      profesor,
+      salon,
+      tipo_clase,
+      bloques,
+    });
+  });
+
+  return consolidarRegistrosPorGrupoMateria(registros);
+}
+
 /**
  * Consolida registros divididos o con múltiples docentes que comparten la misma
  * combinación `(semestre, carrera, clv_materia, grupo)` en una sola opción real.
@@ -233,12 +656,23 @@ export async function cargarDataset(url, fetchImpl = globalThis.fetch) {
   return extraerRegistrosDeDataset(json);
 }
 
-/**
- * Crea un estado inicial limpio para la aplicación.
- */
-export function crearEstadoInicial() {
+export function crearMetadataPersonalizada(nombrePlan = "Mi horario personalizado", totalRegistros = 0) {
   return {
-    metadata: null,
+    tipo: "personalizado",
+    nombre_plan: nombrePlan,
+    etiqueta_semestre: "PERSONALIZADO",
+    soporta_semestre_grupo: false,
+    total_registros: totalRegistros,
+  };
+}
+
+/**
+ * Crea un estado inicial limpio para el modo indicado (`"catalogo"` o `"personalizado"`).
+ */
+export function crearEstadoInicial(opciones = {}) {
+  const modo = opciones?.modo === "personalizado" ? "personalizado" : "catalogo";
+  return {
+    metadata: modo === "personalizado" ? crearMetadataPersonalizada() : null,
     horarios: [],
     filtros: {
       ...FILTROS_POR_DEFECTO,
@@ -583,8 +1017,10 @@ export function agruparPorGrupo(horarios = []) {
 
 /**
  * Extrae catálogos únicos del dataset para poblar los controles de filtros.
+ * Si `soportaSemestrePorGrupo` es false, omite `obtenerSemestreDeGrupo`.
  */
-export function obtenerCatalogosDeFiltros(horarios = []) {
+export function obtenerCatalogosDeFiltros(horarios = [], opciones = {}) {
+  const { soportaSemestrePorGrupo = true } = opciones || {};
   const lista = Array.isArray(horarios) ? horarios : [];
   const tiposClase = new Set();
   const profesores = new Set();
@@ -614,7 +1050,7 @@ export function obtenerCatalogosDeFiltros(horarios = []) {
     if (registro.grupo) {
       const grpStr = String(registro.grupo);
       grupos.add(grpStr);
-      const semNum = obtenerSemestreDeGrupo(grpStr);
+      const semNum = soportaSemestrePorGrupo ? obtenerSemestreDeGrupo(grpStr) : null;
       if (semNum !== null) {
         if (!semestresMap.has(semNum)) {
           semestresMap.set(semNum, {
@@ -671,13 +1107,23 @@ export function obtenerCatalogosDeFiltros(horarios = []) {
 }
 
 /**
- * Crea un controlador reactivo para gestionar estado, filtros, exclusiones y recomendaciones.
+ * Crea un controlador reactivo con slices aislados (`catalogo` | `personalizado`)
+ * para gestionar estado, filtros, exclusiones, CRUD personalizado y recomendaciones.
  */
 export function crearControladorHorarios(configInicial = {}) {
-  const estado = crearEstadoInicial();
+  let modoActivo =
+    configInicial?.modo === "personalizado" ? "personalizado" : "catalogo";
+  const slices = {
+    catalogo: crearEstadoInicial({ modo: "catalogo" }),
+    personalizado: crearEstadoInicial({ modo: "personalizado" }),
+  };
+
+  const estadoActual = () => slices[modoActivo];
+
   if (configInicial.horarios || configInicial.metadata) {
-    estado.metadata = configInicial.metadata ?? null;
-    estado.horarios = Array.isArray(configInicial.horarios)
+    const activo = estadoActual();
+    activo.metadata = configInicial.metadata ?? activo.metadata;
+    activo.horarios = Array.isArray(configInicial.horarios)
       ? consolidarRegistrosPorGrupoMateria(configInicial.horarios)
       : [];
   }
@@ -690,7 +1136,26 @@ export function crearControladorHorarios(configInicial = {}) {
     }
   };
 
+  const soportaSemestreEnEstado = (estado) =>
+    modoActivo !== "personalizado" &&
+    estado?.metadata?.soporta_semestre_grupo !== false;
+
+  function obtenerModoActivo() {
+    return modoActivo;
+  }
+
+  function cambiarModo(nuevoModo) {
+    const destino = nuevoModo === "personalizado" ? "personalizado" : "catalogo";
+    if (destino === modoActivo) {
+      return obtenerEstado();
+    }
+    modoActivo = destino;
+    notificar();
+    return obtenerEstado();
+  }
+
   function obtenerEstado() {
+    const estado = estadoActual();
     const gruposClonados = {};
     for (const [clv, gpos] of Object.entries(
       estado.gruposSeleccionadosPorMateria || {}
@@ -702,6 +1167,8 @@ export function crearControladorHorarios(configInicial = {}) {
 
     return {
       ...estado,
+      modoActivo,
+      soportaSemestrePorGrupo: soportaSemestreEnEstado(estado),
       filtros: {
         ...estado.filtros,
         semestresGrupo: [...(estado.filtros.semestresGrupo || [])],
@@ -733,6 +1200,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   async function cargarDatos(url, fetchImpl = globalThis.fetch) {
+    const estado = estadoActual();
     const { metadata, horarios } = await cargarDataset(url, fetchImpl);
     estado.metadata = metadata;
     estado.horarios = horarios;
@@ -746,6 +1214,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function establecerDatos(payload) {
+    const estado = estadoActual();
     const { metadata, horarios } = extraerRegistrosDeDataset(payload);
     estado.metadata = metadata;
     estado.horarios = horarios;
@@ -759,6 +1228,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function actualizarFiltros(parcial = {}) {
+    const estado = estadoActual();
     estado.filtros = {
       ...estado.filtros,
       ...parcial,
@@ -767,11 +1237,13 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function limpiarFiltros() {
-    estado.filtros = crearEstadoInicial().filtros;
+    const estado = estadoActual();
+    estado.filtros = crearEstadoInicial({ modo: modoActivo }).filtros;
     notificar();
   }
 
   function alternarMateriaSeleccionada(claveMateria) {
+    const estado = estadoActual();
     const clave = String(claveMateria || "").trim();
     if (!clave) {
       return;
@@ -789,6 +1261,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function obtenerGruposDisponiblesDeMateria(claveMateria) {
+    const estado = estadoActual();
     const vistos = new Set();
     const grupos = [];
     for (const r of estado.horarios) {
@@ -804,6 +1277,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function quitarGrupoDeMateriaEnEstado(clave, grp) {
+    const estado = estadoActual();
     if (!estado.materiasSeleccionadas.includes(clave)) {
       return;
     }
@@ -835,6 +1309,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function agregarGrupoAMateriaEnEstado(clave, grp) {
+    const estado = estadoActual();
     if (!estado.materiasSeleccionadas.includes(clave)) {
       estado.materiasSeleccionadas = [...estado.materiasSeleccionadas, clave];
       estado.gruposSeleccionadosPorMateria[clave] = [grp];
@@ -850,6 +1325,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function alternarGrupoDeMateria(claveMateria, grupo) {
+    const estado = estadoActual();
     const clave = String(claveMateria || "").trim();
     const grp = String(grupo || "").trim();
     if (!clave || !grp) {
@@ -864,6 +1340,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function alternarGrupoCompleto(grupo, clavesGrupo = []) {
+    const estado = estadoActual();
     const grp = String(grupo || "").trim();
     const unicas = [];
     const vistas = new Set();
@@ -899,6 +1376,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function seleccionarMaterias(claves = []) {
+    const estado = estadoActual();
     const unicas = [];
     const vistas = new Set();
     for (const c of claves) {
@@ -918,6 +1396,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function limpiarMateriasSeleccionadas() {
+    const estado = estadoActual();
     estado.materiasSeleccionadas = [];
     estado.gruposSeleccionadosPorMateria = {};
     estado.resultadoRecomendaciones = null;
@@ -926,6 +1405,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function excluirProfesor(nombreProfesor) {
+    const estado = estadoActual();
     const nombre = String(nombreProfesor || "").trim();
     const norm = normalizarTexto(nombre);
     if (
@@ -941,6 +1421,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function quitarProfesorExcluido(nombreProfesor) {
+    const estado = estadoActual();
     const norm = normalizarTexto(nombreProfesor);
     estado.filtros.profesoresExcluidos =
       estado.filtros.profesoresExcluidos.filter(
@@ -950,6 +1431,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function excluirGrupo(claveGrupo) {
+    const estado = estadoActual();
     const valor = String(claveGrupo || "").trim();
     if (
       valor &&
@@ -966,6 +1448,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function quitarGrupoExcluido(claveGrupo) {
+    const estado = estadoActual();
     const upper = String(claveGrupo || "").trim().toUpperCase();
     estado.filtros.gruposExcluidos = estado.filtros.gruposExcluidos.filter(
       (g) => g.toUpperCase() !== upper
@@ -974,6 +1457,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function actualizarPreferencias(parcial = {}) {
+    const estado = estadoActual();
     const nuevosPesos = parcial.pesos
       ? { ...estado.preferencias.pesos, ...parcial.pesos }
       : { ...estado.preferencias.pesos };
@@ -987,6 +1471,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function aplicarPresetPreferencias(presetId) {
+    const estado = estadoActual();
     const preset = PRESETS_PREFERENCIAS[presetId];
     if (!preset) {
       throw new Error(`Preset de preferencias desconocido: ${presetId}`);
@@ -1002,6 +1487,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function obtenerHorariosFiltrados() {
+    const estado = estadoActual();
     return filtrarHorarios(estado.horarios, estado.filtros);
   }
 
@@ -1014,13 +1500,328 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function obtenerCatalogos() {
-    return obtenerCatalogosDeFiltros(estado.horarios);
+    const estado = estadoActual();
+    return obtenerCatalogosDeFiltros(estado.horarios, {
+      soportaSemestrePorGrupo: soportaSemestreEnEstado(estado),
+    });
+  }
+
+  function sincronizarSeleccionesSlicePersonalizado() {
+    const slice = slices.personalizado;
+    const disponiblesPorMateria = new Map();
+    const mapaRegistrosId = new Map();
+    for (const r of slice.horarios) {
+      const id = r.id || `${r.clv_materia}:${r.grupo}`;
+      mapaRegistrosId.set(id, r);
+      if (!disponiblesPorMateria.has(r.clv_materia)) {
+        disponiblesPorMateria.set(r.clv_materia, new Set());
+      }
+      disponiblesPorMateria.get(r.clv_materia).add(String(r.grupo || "").trim());
+    }
+
+    slice.materiasSeleccionadas = slice.materiasSeleccionadas.filter((clv) =>
+      disponiblesPorMateria.has(clv)
+    );
+    for (const clv of Object.keys(slice.gruposSeleccionadosPorMateria)) {
+      const gruposValidos = disponiblesPorMateria.get(clv);
+      if (!gruposValidos) {
+        delete slice.gruposSeleccionadosPorMateria[clv];
+        continue;
+      }
+      const filtrados = slice.gruposSeleccionadosPorMateria[clv].filter((g) =>
+        gruposValidos.has(String(g || "").trim())
+      );
+      if (filtrados.length > 0) {
+        slice.gruposSeleccionadosPorMateria[clv] = filtrados;
+      } else {
+        delete slice.gruposSeleccionadosPorMateria[clv];
+      }
+    }
+    slice.seleccionManual = slice.seleccionManual
+      .map((r) => mapaRegistrosId.get(r.id || `${r.clv_materia}:${r.grupo}`))
+      .filter(Boolean);
+    slice.metadata = crearMetadataPersonalizada(
+      slice.metadata?.nombre_plan || "Mi horario personalizado",
+      slice.horarios.length
+    );
+  }
+
+  function guardarRegistroPersonalizado(entrada, idAnterior = null) {
+    const slice = slices.personalizado;
+    const nuevo = normalizarRegistroPersonalizado(entrada, { conservarId: false });
+    const claveGrupoNuevo = `${nuevo.clv_materia}|${nuevo.grupo.toUpperCase()}`;
+
+    const filtrado = slice.horarios.filter((r) => {
+      const rid = r.id || `${r.clv_materia}:${r.grupo}`;
+      if (idAnterior && rid === idAnterior) {
+        return false;
+      }
+      const cg = `${r.clv_materia}|${String(r.grupo || "").trim().toUpperCase()}`;
+      return cg !== claveGrupoNuevo;
+    });
+
+    slice.horarios = consolidarRegistrosPorGrupoMateria([...filtrado, nuevo]);
+    if (idAnterior) {
+      const idxManual = slice.seleccionManual.findIndex(
+        (r) => (r.id || `${r.clv_materia}:${r.grupo}`) === idAnterior
+      );
+      if (idxManual >= 0) {
+        slice.seleccionManual[idxManual] = nuevo;
+      }
+    }
+    sincronizarSeleccionesSlicePersonalizado();
+    slice.resultadoRecomendaciones = null;
+    slice.recomendacionActivaId = null;
+    if (modoActivo === "personalizado") {
+      notificar();
+    }
+    return nuevo;
+  }
+
+  function duplicarRegistroPersonalizado(idRegistro) {
+    const slice = slices.personalizado;
+    const base = slice.horarios.find(
+      (r) => (r.id || `${r.clv_materia}:${r.grupo}`) === idRegistro
+    );
+    if (!base) {
+      return null;
+    }
+
+    const existentes = new Set(
+      slice.horarios
+        .filter((r) => r.clv_materia === base.clv_materia)
+        .map((r) => String(r.grupo || "").trim().toUpperCase())
+    );
+
+    const baseGrupo = String(base.grupo || "G1").trim();
+    const matchPrefijo = baseGrupo.match(/^([A-Za-z]+)(\d+)$/);
+    let candidato = "";
+    let n = matchPrefijo ? Number(matchPrefijo[2]) + 1 : 2;
+    while (true) {
+      candidato = matchPrefijo ? `${matchPrefijo[1]}${n}` : `${baseGrupo}-${n}`;
+      if (!existentes.has(candidato.toUpperCase())) {
+        break;
+      }
+      n += 1;
+    }
+
+    return guardarRegistroPersonalizado({
+      ...base,
+      id: undefined,
+      grupo: candidato,
+    });
+  }
+
+  function eliminarRegistroPersonalizado(idRegistro) {
+    const slice = slices.personalizado;
+    const antes = slice.horarios.length;
+    slice.horarios = slice.horarios.filter(
+      (r) => (r.id || `${r.clv_materia}:${r.grupo}`) !== idRegistro
+    );
+    if (slice.horarios.length === antes) {
+      return false;
+    }
+    sincronizarSeleccionesSlicePersonalizado();
+    slice.resultadoRecomendaciones = null;
+    slice.recomendacionActivaId = null;
+    if (modoActivo === "personalizado") {
+      notificar();
+    }
+    return true;
+  }
+
+  function importarRegistrosPersonalizados(registros = [], { reemplazar = false } = {}) {
+    const slice = slices.personalizado;
+    const normalizados = (Array.isArray(registros) ? registros : []).map((r) =>
+      normalizarRegistroPersonalizado(r)
+    );
+    const mapa = new Map();
+    if (!reemplazar) {
+      for (const actual of slice.horarios) {
+        const key = `${actual.clv_materia}|${String(actual.grupo || "").trim().toUpperCase()}`;
+        mapa.set(key, actual);
+      }
+    }
+    let agregados = 0;
+    let actualizados = 0;
+    for (const reg of normalizados) {
+      const key = `${reg.clv_materia}|${reg.grupo.toUpperCase()}`;
+      if (mapa.has(key)) {
+        actualizados += 1;
+      } else {
+        agregados += 1;
+      }
+      mapa.set(key, reg);
+    }
+
+    slice.horarios = consolidarRegistrosPorGrupoMateria(Array.from(mapa.values()));
+    if (reemplazar) {
+      slice.materiasSeleccionadas = [];
+      slice.gruposSeleccionadosPorMateria = {};
+      slice.seleccionManual = [];
+    } else {
+      sincronizarSeleccionesSlicePersonalizado();
+    }
+    slice.resultadoRecomendaciones = null;
+    slice.recomendacionActivaId = null;
+    if (modoActivo === "personalizado") {
+      notificar();
+    }
+    return {
+      agregados,
+      actualizados,
+      total: slice.horarios.length,
+    };
+  }
+
+  function copiarAlModoPersonalizado(registros = []) {
+    const slice = slices.personalizado;
+    const existentes = new Set(
+      slice.horarios.map(
+        (r) => `${r.clv_materia}|${String(r.grupo || "").trim().toUpperCase()}`
+      )
+    );
+    const nuevos = [];
+    let omitidos = 0;
+
+    for (const r of Array.isArray(registros) ? registros : []) {
+      if (!r || typeof r !== "object") continue;
+      const clon = normalizarRegistroPersonalizado({
+        ...r,
+        id: undefined,
+        semestre: "custom",
+        carrera: "personalizado",
+        cupo: null,
+        origen: "clonado",
+      });
+      const key = `${clon.clv_materia}|${clon.grupo.toUpperCase()}`;
+      if (existentes.has(key)) {
+        omitidos += 1;
+        continue;
+      }
+      existentes.add(key);
+      nuevos.push(clon);
+    }
+
+    if (nuevos.length > 0) {
+      slice.horarios = consolidarRegistrosPorGrupoMateria([
+        ...slice.horarios,
+        ...nuevos,
+      ]);
+      sincronizarSeleccionesSlicePersonalizado();
+      slice.resultadoRecomendaciones = null;
+      slice.recomendacionActivaId = null;
+      if (modoActivo === "personalizado") {
+        notificar();
+      }
+    }
+
+    return {
+      agregados: nuevos.length,
+      omitidos,
+      registrosAgregados: nuevos,
+    };
+  }
+
+  function serializarSlicePersonalizado() {
+    const slice = slices.personalizado;
+    return {
+      schemaVersion: 1,
+      updatedAt: new Date().toISOString(),
+      metadata: crearMetadataPersonalizada(
+        slice.metadata?.nombre_plan || "Mi horario personalizado",
+        slice.horarios.length
+      ),
+      horarios: slice.horarios,
+      materiasSeleccionadas: [...slice.materiasSeleccionadas],
+      gruposSeleccionadosPorMateria: { ...slice.gruposSeleccionadosPorMateria },
+      filtros: { ...slice.filtros },
+      preferencias: {
+        ...slice.preferencias,
+        diasConsiderados: [...slice.preferencias.diasConsiderados],
+        pesos: { ...slice.preferencias.pesos },
+      },
+      seleccionManualIds: slice.seleccionManual.map(
+        (r) => r.id || `${r.clv_materia}:${r.grupo}`
+      ),
+    };
+  }
+
+  function hidratarSlicePersonalizado(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") {
+      return false;
+    }
+    const base = crearEstadoInicial({ modo: "personalizado" });
+    const registrosRaw = Array.isArray(snapshot.horarios) ? snapshot.horarios : [];
+    const normalizados = [];
+    for (const r of registrosRaw) {
+      try {
+        normalizados.push(normalizarRegistroPersonalizado(r, { conservarId: true }));
+      } catch {
+        // Ignora entradas corruptas individuales sin perder el resto del catálogo
+      }
+    }
+    base.horarios = consolidarRegistrosPorGrupoMateria(normalizados);
+    base.metadata = crearMetadataPersonalizada(
+      snapshot.metadata?.nombre_plan || "Mi horario personalizado",
+      base.horarios.length
+    );
+
+    if (Array.isArray(snapshot.materiasSeleccionadas)) {
+      base.materiasSeleccionadas = snapshot.materiasSeleccionadas.map((c) =>
+        String(c || "").trim()
+      );
+    }
+    if (
+      snapshot.gruposSeleccionadosPorMateria &&
+      typeof snapshot.gruposSeleccionadosPorMateria === "object"
+    ) {
+      base.gruposSeleccionadosPorMateria = {
+        ...snapshot.gruposSeleccionadosPorMateria,
+      };
+    }
+    if (snapshot.filtros && typeof snapshot.filtros === "object") {
+      base.filtros = {
+        ...base.filtros,
+        ...snapshot.filtros,
+        semestresGrupo: [],
+      };
+    }
+    if (snapshot.preferencias && typeof snapshot.preferencias === "object") {
+      base.preferencias = {
+        ...base.preferencias,
+        ...snapshot.preferencias,
+        diasConsiderados: Array.isArray(snapshot.preferencias.diasConsiderados)
+          ? [...snapshot.preferencias.diasConsiderados]
+          : [...DIAS_SEMANA],
+        pesos: {
+          ...PESOS_POR_DEFECTO,
+          ...(snapshot.preferencias.pesos || {}),
+        },
+      };
+    }
+    if (Array.isArray(snapshot.seleccionManualIds)) {
+      const porId = new Map(
+        base.horarios.map((r) => [r.id || `${r.clv_materia}:${r.grupo}`, r])
+      );
+      base.seleccionManual = snapshot.seleccionManualIds
+        .map((id) => porId.get(id))
+        .filter(Boolean);
+    }
+
+    slices.personalizado = base;
+    sincronizarSeleccionesSlicePersonalizado();
+    if (modoActivo === "personalizado") {
+      notificar();
+    }
+    return true;
   }
 
   /**
    * Ejecuta el motor de recomendación usando las materias seleccionadas y los filtros activos.
    */
   function generarHorariosRecomendados() {
+    const estado = estadoActual();
     // Al armar combinaciones de materias ya elegidas se conservan los filtros
     // de horario/modalidad/exclusiones sin perder materias por el buscador o semestre visible
     const filtrados = filtrarHorarios(estado.horarios, {
@@ -1071,6 +1872,7 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   function seleccionarRecomendacion(id) {
+    const estado = estadoActual();
     estado.recomendacionActivaId = id ?? null;
     notificar();
   }
@@ -1079,6 +1881,7 @@ export function crearControladorHorarios(configInicial = {}) {
    * Evalúa una selección manual de registros para inspección/comparación (RF-VIS-03).
    */
   function construirHorarioManual(registrosManuales = null) {
+    const estado = estadoActual();
     const registros = Array.isArray(registrosManuales)
       ? registrosManuales
       : estado.seleccionManual;
@@ -1112,6 +1915,8 @@ export function crearControladorHorarios(configInicial = {}) {
   }
 
   return {
+    obtenerModoActivo,
+    cambiarModo,
     obtenerEstado,
     suscribir,
     cargarDatos,
@@ -1133,6 +1938,13 @@ export function crearControladorHorarios(configInicial = {}) {
     obtenerMateriasFiltradas,
     obtenerGruposFiltrados,
     obtenerCatalogos,
+    guardarRegistroPersonalizado,
+    duplicarRegistroPersonalizado,
+    eliminarRegistroPersonalizado,
+    importarRegistrosPersonalizados,
+    copiarAlModoPersonalizado,
+    serializarSlicePersonalizado,
+    hidratarSlicePersonalizado,
     generarHorariosRecomendados,
     seleccionarRecomendacion,
     construirHorarioManual,
@@ -1223,7 +2035,7 @@ function poblarSelectHoras(selectEl, incluirVacio = false, etiquetaVacio = "Toda
   if (incluirVacio) {
     opciones.push(`<option value="">${etiquetaVacio}</option>`);
   }
-  for (let h = 7; h <= 22; h += 1) {
+  for (let h = 6; h <= 23; h += 1) {
     const min = h * 60;
     const texto = minutosAHora(min);
     const selected = horaDefecto === min ? "selected" : "";
@@ -1247,6 +2059,12 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   const ctrl = crearControladorHorarios();
   const materiasExpandidas = new Set();
   const gruposExpandidos = new Set();
+  const CLAVE_STORAGE_PERSONALIZADO = "horarios:personalizado:v1";
+  const CLAVE_STORAGE_MODO = "horarios:modoActivo";
+  const modoCatalogoPorModo = {
+    catalogo: "grupo",
+    personalizado: "materia",
+  };
   let modoVista = "recomendado";
   let modoCatalogo = "grupo";
   let tabPanelActivo = "materias";
@@ -1259,6 +2077,11 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   let archivoActivo = "";
   let sidebarColapsado = false;
   let ultimasSeleccionadas = new Set();
+  let ultimaFirmaCatalogos = "";
+  let cacheCatalogos = null;
+  let ultimaFirmaListaCatalogo = "";
+  let ultimaFirmaSeleccionadas = "";
+  let ultimaFirmaManual = "";
   let ultimaFirmaRecs = "";
   let ultimaFirmaGrilla = "";
   let ultimoGrupoExpandido = "";
@@ -1280,6 +2103,14 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     badgeSemestreActivo: doc.getElementById("badge-semestre-activo"),
     btnToggleSidebar: doc.getElementById("btn-toggle-sidebar"),
     labelToggleSidebar: doc.getElementById("label-toggle-sidebar"),
+    workspaceSwitcher: doc.getElementById("workspace-switcher"),
+    workspaceBrandName: doc.getElementById("workspace-brand-name"),
+    btnModoCatalogo: doc.getElementById("btn-modo-catalogo"),
+    btnModoPersonalizado: doc.getElementById("btn-modo-personalizado"),
+    careerContextBadge: doc.getElementById("career-context-badge"),
+    customContextBadge: doc.getElementById("custom-context-badge"),
+    customContextCount: doc.getElementById("custom-context-count"),
+    btnNuevaMateriaTop: doc.getElementById("btn-nueva-materia-top"),
     datasetSelect: doc.getElementById("dataset-select"),
     panelInspector: doc.getElementById("panel-inspector"),
     contadorCatalogo: doc.getElementById("contador-catalogo"),
@@ -1289,6 +2120,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     badgeAjustes: doc.getElementById("badge-ajustes"),
     vistaPanelMaterias: doc.getElementById("vista-panel-materias"),
     vistaPanelAjustes: doc.getElementById("vista-panel-ajustes"),
+    submenuCupo: doc.getElementById("submenu-cupo"),
     badgeSubCupo: doc.getElementById("badge-sub-cupo"),
     badgeSubExclusiones: doc.getElementById("badge-sub-exclusiones"),
     badgeSubSolapamiento: doc.getElementById("badge-sub-solapamiento"),
@@ -1298,7 +2130,13 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     btnAgruparMateria: doc.getElementById("btn-agrupar-materia"),
     filtroTexto: doc.getElementById("filtro-texto"),
     btnLimpiarTexto: doc.getElementById("btn-limpiar-texto"),
+    filaFiltroSemestre: doc.getElementById("fila-filtro-semestre"),
     filtroSemestreGrupo: doc.getElementById("filtro-semestre-grupo"),
+    customToolbar: doc.getElementById("custom-toolbar"),
+    btnCustomNueva: doc.getElementById("btn-custom-nueva"),
+    btnCustomImportar: doc.getElementById("btn-custom-importar"),
+    btnCustomExportar: doc.getElementById("btn-custom-exportar"),
+    btnCustomCompartir: doc.getElementById("btn-custom-compartir"),
     filtroDias: doc.getElementById("filtro-dias"),
     filtroHoraMin: doc.getElementById("filtro-hora-min"),
     filtroHoraMax: doc.getElementById("filtro-hora-max"),
@@ -1333,6 +2171,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     barraSeleccionadas: doc.getElementById("barra-seleccionadas"),
     contadorSeleccionadas: doc.getElementById("contador-seleccionadas"),
     listaSeleccionadas: doc.getElementById("lista-seleccionadas"),
+    btnCopiarSeleccionPersonalizado: doc.getElementById("btn-copiar-seleccion-personalizado"),
     btnLimpiarSeleccion: doc.getElementById("btn-limpiar-seleccion"),
     seccionRecomendaciones: doc.getElementById("seccion-recomendaciones"),
     statusDotRecs: doc.getElementById("status-dot-recs"),
@@ -1357,6 +2196,32 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     leyendaImpresion: doc.getElementById("leyenda-impresion"),
     footerDatasetInfo: doc.getElementById("footer-dataset-info"),
     toastRegion: doc.getElementById("toast-region"),
+    modalEditorPersonalizado: doc.getElementById("modal-editor-personalizado"),
+    modalEditorTitulo: doc.getElementById("modal-editor-titulo"),
+    btnCerrarModalEditor: doc.getElementById("btn-cerrar-modal-editor"),
+    tabModalFormulario: doc.getElementById("tab-modal-formulario"),
+    tabModalImportar: doc.getElementById("tab-modal-importar"),
+    panelModalFormulario: doc.getElementById("panel-modal-formulario"),
+    panelModalImportar: doc.getElementById("panel-modal-importar"),
+    formMateriaPersonalizada: doc.getElementById("form-materia-personalizada"),
+    customInputId: doc.getElementById("custom-input-id"),
+    customInputMateria: doc.getElementById("custom-input-materia"),
+    datalistMateriasCustom: doc.getElementById("datalist-materias-custom"),
+    customInputGrupo: doc.getElementById("custom-input-grupo"),
+    customInputClave: doc.getElementById("custom-input-clave"),
+    customInputModalidad: doc.getElementById("custom-input-modalidad"),
+    customInputSalon: doc.getElementById("custom-input-salon"),
+    customInputProfesor: doc.getElementById("custom-input-profesor"),
+    customFranjasLista: doc.getElementById("custom-franjas-lista"),
+    btnAgregarFranja: doc.getElementById("btn-agregar-franja"),
+    customFormError: doc.getElementById("custom-form-error"),
+    btnCancelarModalCustom: doc.getElementById("btn-cancelar-modal-custom"),
+    customTextareaPegar: doc.getElementById("custom-textarea-pegar"),
+    customImportReemplazar: doc.getElementById("custom-import-reemplazar"),
+    btnAplicarPegado: doc.getElementById("btn-aplicar-pegado"),
+    customInputArchivoJson: doc.getElementById("custom-input-archivo-json"),
+    btnCargarArchivoJson: doc.getElementById("btn-cargar-archivo-json"),
+    customImportFeedback: doc.getElementById("custom-import-feedback"),
   };
 
   const mostrarToast = (mensaje, tipo = "info") => {
@@ -1460,12 +2325,16 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       let texto = DESCRIPCIONES_MODALIDAD.indistinto;
       let claseEstado = "";
 
+      const esCustom = estado.modoActivo === "personalizado";
       if (materiasConEnLineaCarrera === 0) {
-        texto =
-          "Esta carrera es 100% presencial en este semestre (no hay materias en línea).";
+        texto = esCustom
+          ? "Tu catálogo personalizado no tiene materias en línea o híbridas."
+          : "Esta carrera es 100% presencial en este semestre (no hay materias en línea).";
         claseEstado = "is-info";
       } else if (totalSel === 0) {
-        texto = `Esta carrera tiene ${materiasConEnLineaCarrera} ${
+        texto = `${
+          esCustom ? "Tu catálogo personalizado" : "Esta carrera"
+        } tiene ${materiasConEnLineaCarrera} ${
           materiasConEnLineaCarrera === 1 ? "materia" : "materias"
         } con opción en línea. Selecciona alguna para activar este ajuste.`;
         claseEstado = "is-info";
@@ -1532,24 +2401,153 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   };
 
+  const guardarEnLocalStorage = (clave, valor) => {
+    try {
+      if (!globalThis.localStorage) {
+        return { ok: false, motivo: "no-disponible" };
+      }
+      globalThis.localStorage.setItem(clave, valor);
+      return { ok: true };
+    } catch (err) {
+      const esCuota =
+        err?.name === "QuotaExceededError" ||
+        err?.code === 22 ||
+        err?.code === 1014;
+      return { ok: false, motivo: esCuota ? "cuota" : "error", error: err };
+    }
+  };
+
+  let ultimoAvisoCuotaMs = 0;
+  const persistirSlicePersonalizado = () => {
+    const payload = JSON.stringify(ctrl.serializarSlicePersonalizado());
+    const res = guardarEnLocalStorage(CLAVE_STORAGE_PERSONALIZADO, payload);
+    if (!res.ok && res.motivo === "cuota") {
+      const ahora = Date.now();
+      if (ahora - ultimoAvisoCuotaMs > 4000) {
+        ultimoAvisoCuotaMs = ahora;
+        mostrarToast(
+          "Almacenamiento del navegador lleno: exporta tu horario en JSON para no perder cambios.",
+          "warning"
+        );
+      }
+    }
+    return res;
+  };
+
+  const cargarPersistenciaPersonalizada = () => {
+    try {
+      const raw = globalThis.localStorage?.getItem(CLAVE_STORAGE_PERSONALIZADO);
+      if (!raw) return false;
+      const snapshot = JSON.parse(raw);
+      return ctrl.hidratarSlicePersonalizado(snapshot);
+    } catch {
+      return false;
+    }
+  };
+
+  const sincronizarSoloInspector = (estado = ctrl.obtenerEstado()) => {
+    const horarioActivo = obtenerHorarioActivo(estado);
+    const clavesColor = [
+      ...estado.materiasSeleccionadas,
+      ...(horarioActivo?.registros || []).map((r) => r.clv_materia),
+    ];
+    const mapaColoresGlobal = construirMapaColoresMaterias(clavesColor);
+
+    if (els.grillaSemanal) {
+      for (const el of els.grillaSemanal.querySelectorAll(
+        ".class-block[data-inspeccionar-bloque]"
+      )) {
+        el.classList.toggle(
+          "is-selected",
+          el.dataset.inspeccionarBloque === bloqueInspectorId
+        );
+      }
+    }
+
+    const regInspectado =
+      horarioActivo?.registros?.find(
+        (r) => (r.id || `${r.clv_materia}:${r.grupo}`) === registroInspectorId
+      ) || null;
+    const colorInspector = regInspectado
+      ? asignarColorMateria(regInspectado.clv_materia, mapaColoresGlobal)
+      : "";
+    renderizarInspectorBloque(els.inspectorBloque, regInspectado, colorInspector);
+    if (regInspectado && registroInspectorId !== ultimoInspectorRegistroId) {
+      reanimarClase(els.inspectorBloque, "is-entering");
+    }
+    ultimoInspectorRegistroId = regInspectado ? registroInspectorId : "";
+  };
+
   const sincronizarVista = (estado = ctrl.obtenerEstado()) => {
-    const filtrados = ctrl.obtenerHorariosFiltrados();
-    const materiasAgrupadas = ctrl.obtenerMateriasFiltradas();
-    const gruposAgrupados = ctrl.obtenerGruposFiltrados();
-    const catalogos = ctrl.obtenerCatalogos();
+    const esPersonalizado = estado.modoActivo === "personalizado";
+    root.dataset.mode = estado.modoActivo;
+    if (doc.documentElement?.dataset) {
+      doc.documentElement.dataset.mode = estado.modoActivo;
+    }
+    if (esPersonalizado) {
+      persistirSlicePersonalizado();
+    }
+
+    if (els.workspaceBrandName) {
+      els.workspaceBrandName.textContent = esPersonalizado ? "PERSONALIZADO" : "FES ARAGÓN";
+    }
+    if (els.btnModoCatalogo) {
+      els.btnModoCatalogo.classList.toggle("is-active", !esPersonalizado);
+      els.btnModoCatalogo.setAttribute("aria-checked", String(!esPersonalizado));
+    }
+    if (els.btnModoPersonalizado) {
+      els.btnModoPersonalizado.classList.toggle("is-active", esPersonalizado);
+      els.btnModoPersonalizado.setAttribute("aria-checked", String(esPersonalizado));
+    }
+    if (els.careerContextBadge) {
+      els.careerContextBadge.hidden = esPersonalizado;
+    }
+    if (els.customContextBadge) {
+      els.customContextBadge.hidden = !esPersonalizado;
+    }
+    if (els.customToolbar) {
+      els.customToolbar.hidden = !esPersonalizado;
+    }
+    if (els.badgeSemestreActivo) {
+      els.badgeSemestreActivo.textContent = esPersonalizado
+        ? "MI PLAN"
+        : semestreActivoInfo?.etiqueta_semestre || "2027-1";
+    }
+
+    const firmaCatalogos = `${estado.modoActivo}|${estado.soportaSemestrePorGrupo}|${estado.horarios
+      .map((r) => `${r.id}:${r.materia}:${r.profesor}:${r.cupo}:${r.bloques?.length || 0}`)
+      .join(",")}`;
+    if (firmaCatalogos !== ultimaFirmaCatalogos || !cacheCatalogos) {
+      cacheCatalogos = ctrl.obtenerCatalogos();
+      ultimaFirmaCatalogos = firmaCatalogos;
+    }
+    const catalogos = cacheCatalogos;
+
+    if (els.customContextCount) {
+      const totalMats = catalogos.materias.length;
+      els.customContextCount.textContent = `${totalMats} ${
+        totalMats === 1 ? "materia" : "materias"
+      } · ${estado.horarios.length} gpos`;
+    }
+    if (els.datalistMateriasCustom) {
+      els.datalistMateriasCustom.innerHTML = catalogos.materias
+        .map((m) => `<option value="${String(m.materia).replace(/"/g, "&quot;")}"></option>`)
+        .join("");
+    }
+    if (els.filaFiltroSemestre) {
+      els.filaFiltroSemestre.hidden =
+        !estado.soportaSemestrePorGrupo || catalogos.semestresGrupo.length === 0;
+    }
+    if (els.submenuCupo) {
+      const tieneAlgunCupo = estado.horarios.some((r) => Number.isFinite(r.cupo));
+      els.submenuCupo.hidden = esPersonalizado && !tieneAlgunCupo;
+    }
 
     const mapaNombres = new Map();
     for (const r of estado.horarios) {
       if (r.clv_materia && !mapaNombres.has(r.clv_materia)) {
         mapaNombres.set(r.clv_materia, r.materia || r.clv_materia);
       }
-    }
-
-    if (els.contadorCatalogo) {
-      els.contadorCatalogo.textContent =
-        modoCatalogo === "grupo"
-          ? `${gruposAgrupados.length} grupos · ${materiasAgrupadas.length} materias`
-          : `${materiasAgrupadas.length} materias · ${filtrados.length} grupos`;
     }
 
     const totalFiltrosActivos = contarFiltrosActivos(estado.filtros);
@@ -1706,26 +2704,54 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.btnAgruparMateria.setAttribute("aria-pressed", String(!esPorGrupo));
     }
 
-    if (esPorGrupo) {
-      renderizarCatalogoPorGrupo(
-        els.catalogoMaterias,
-        gruposAgrupados,
-        estado,
-        gruposExpandidos,
-        Boolean(estado.filtros.texto),
-        ultimoGrupoExpandido
-      );
-    } else {
-      renderizarCatalogoMaterias(
-        els.catalogoMaterias,
-        materiasAgrupadas,
-        estado,
-        materiasExpandidas,
-        ultimaMateriaExpandida
-      );
+    const firmaListaCatalogo = `${firmaCatalogos}|${modoCatalogo}|${JSON.stringify(
+      estado.filtros
+    )}|${seleccionadasLista.join(",")}|${JSON.stringify(
+      estado.gruposSeleccionadosPorMateria || {}
+    )}|${Array.from(materiasExpandidas).join(",")}|${Array.from(gruposExpandidos).join(",")}`;
+
+    if (firmaListaCatalogo !== ultimaFirmaListaCatalogo) {
+      const filtrados = ctrl.obtenerHorariosFiltrados();
+      const materiasAgrupadas = agruparPorMateria(filtrados);
+      const gruposAgrupados = agruparPorGrupo(filtrados);
+
+      if (els.contadorCatalogo) {
+        els.contadorCatalogo.textContent = esPorGrupo
+          ? `${gruposAgrupados.length} grupos · ${materiasAgrupadas.length} materias`
+          : `${materiasAgrupadas.length} materias · ${filtrados.length} grupos`;
+      }
+
+      const opcionesRenderCatalogo = {
+        esModoPersonalizado: esPersonalizado,
+        soportaSemestrePorGrupo: estado.soportaSemestrePorGrupo,
+        permitirCopiarAPersonalizado: !esPersonalizado,
+        totalCatalogo: estado.horarios.length,
+      };
+
+      if (esPorGrupo) {
+        renderizarCatalogoPorGrupo(
+          els.catalogoMaterias,
+          gruposAgrupados,
+          estado,
+          gruposExpandidos,
+          Boolean(estado.filtros.texto),
+          ultimoGrupoExpandido,
+          opcionesRenderCatalogo
+        );
+      } else {
+        renderizarCatalogoMaterias(
+          els.catalogoMaterias,
+          materiasAgrupadas,
+          estado,
+          materiasExpandidas,
+          ultimaMateriaExpandida,
+          opcionesRenderCatalogo
+        );
+      }
+      ultimoGrupoExpandido = "";
+      ultimaMateriaExpandida = "";
+      ultimaFirmaListaCatalogo = firmaListaCatalogo;
     }
-    ultimoGrupoExpandido = "";
-    ultimaMateriaExpandida = "";
 
     const horarioActivo = obtenerHorarioActivo(estado);
     const clavesColor = [
@@ -1735,23 +2761,29 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     const mapaColoresGlobal = construirMapaColoresMaterias(clavesColor);
 
     const seleccionadasActual = estado.materiasSeleccionadas || [];
-    const clavesNuevas = new Set(
-      seleccionadasActual.filter((c) => !ultimasSeleccionadas.has(c))
-    );
-    const cambioCantidad = seleccionadasActual.length !== ultimasSeleccionadas.size;
-    ultimasSeleccionadas = new Set(seleccionadasActual);
+    const firmaSeleccionadas = `${estado.modoActivo}|${seleccionadasActual.join(
+      ","
+    )}|${JSON.stringify(estado.gruposSeleccionadosPorMateria || {})}|${clavesColor.join(",")}`;
+    if (firmaSeleccionadas !== ultimaFirmaSeleccionadas) {
+      const clavesNuevas = new Set(
+        seleccionadasActual.filter((c) => !ultimasSeleccionadas.has(c))
+      );
+      const cambioCantidad = seleccionadasActual.length !== ultimasSeleccionadas.size;
+      ultimasSeleccionadas = new Set(seleccionadasActual);
 
-    renderizarMateriasSeleccionadas(
-      els.listaSeleccionadas,
-      els.contadorSeleccionadas,
-      estado,
-      mapaNombres,
-      clavesNuevas,
-      mapaColoresGlobal
-    );
+      renderizarMateriasSeleccionadas(
+        els.listaSeleccionadas,
+        els.contadorSeleccionadas,
+        estado,
+        mapaNombres,
+        clavesNuevas,
+        mapaColoresGlobal
+      );
 
-    if (cambioCantidad) {
-      reanimarClase(els.contadorSeleccionadas, "is-bumped");
+      if (cambioCantidad) {
+        reanimarClase(els.contadorSeleccionadas, "is-bumped");
+      }
+      ultimaFirmaSeleccionadas = firmaSeleccionadas;
     }
 
     const totalSel = seleccionadasActual.length;
@@ -1761,6 +2793,9 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (els.btnLimpiarSeleccion) {
       els.btnLimpiarSeleccion.hidden = totalSel === 0;
     }
+    if (els.btnCopiarSeleccionPersonalizado) {
+      els.btnCopiarSeleccionPersonalizado.hidden = esPersonalizado || totalSel === 0;
+    }
 
     if (els.statusDotRecs) {
       const tieneRecs = (estado.resultadoRecomendaciones?.recomendaciones || []).length > 0;
@@ -1769,35 +2804,39 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.statusDotRecs.classList.toggle("is-warn", !tieneRecs && tieneDiag);
     }
 
-    renderizarDiagnostico(
-      els.panelDiagnostico,
-      estado.resultadoRecomendaciones?.diagnostico || null
-    );
-
     const recsLista = estado.resultadoRecomendaciones?.recomendaciones || [];
-    const firmaRecs = estado.resultadoRecomendaciones
-      ? `${recsLista.length}:${recsLista
-          .slice(0, limiteVisibleRecs)
-          .map((r) => `${r.id}@${r.puntaje}`)
-          .join(",")}`
-      : "none";
-    const animarEntradaRecs =
-      firmaRecs !== ultimaFirmaRecs && Boolean(estado.resultadoRecomendaciones);
-    ultimaFirmaRecs = firmaRecs;
+    const firmaRecs = `${estado.modoActivo}|${estado.recomendacionActivaId || ""}|${Boolean(
+      estado.preferencias.permitirSolapamiento
+    )}|${
+      estado.resultadoRecomendaciones
+        ? `${recsLista.length}:${recsLista
+            .slice(0, limiteVisibleRecs)
+            .map((r) => `${r.id}@${r.puntaje}`)
+            .join(",")}|${Boolean(estado.resultadoRecomendaciones.diagnostico)}`
+        : "none"
+    }`;
+    if (firmaRecs !== ultimaFirmaRecs) {
+      renderizarDiagnostico(
+        els.panelDiagnostico,
+        estado.resultadoRecomendaciones?.diagnostico || null
+      );
 
-    renderizarRecomendaciones(
-      els.gridRecomendaciones,
-      els.recsFooter,
-      els.telemetryRecomendaciones,
-      estado.resultadoRecomendaciones,
-      estado.recomendacionActivaId,
-      limiteVisibleRecs,
-      {
-        mapaColores: mapaColoresGlobal,
-        animarEntrada: animarEntradaRecs,
-        mostrarBadgeLimpio: Boolean(estado.preferencias.permitirSolapamiento),
-      }
-    );
+      const animarEntradaRecs = Boolean(estado.resultadoRecomendaciones);
+      renderizarRecomendaciones(
+        els.gridRecomendaciones,
+        els.recsFooter,
+        els.telemetryRecomendaciones,
+        estado.resultadoRecomendaciones,
+        estado.recomendacionActivaId,
+        limiteVisibleRecs,
+        {
+          mapaColores: mapaColoresGlobal,
+          animarEntrada: animarEntradaRecs,
+          mostrarBadgeLimpio: Boolean(estado.preferencias.permitirSolapamiento),
+        }
+      );
+      ultimaFirmaRecs = firmaRecs;
+    }
 
     const esManual = modoVista === "manual";
     if (els.tabModoRecomendado) {
@@ -1810,7 +2849,12 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
     if (els.panelManual) {
       els.panelManual.hidden = !esManual;
-      if (esManual) {
+      const firmaManual = `${esManual}|${firmaSeleccionadas}|${JSON.stringify(
+        estado.filtros
+      )}|${(estado.seleccionManual || [])
+        .map((r) => r.id || `${r.clv_materia}:${r.grupo}`)
+        .join(",")}`;
+      if (esManual && firmaManual !== ultimaFirmaManual) {
         const manualIds = new Set(
           (estado.seleccionManual || []).map(
             (r) => r.id || `${r.clv_materia}:${r.grupo}`
@@ -1834,54 +2878,47 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
           estado.horarios,
           estado.seleccionManual
         );
+        ultimaFirmaManual = firmaManual;
       }
     }
 
-    const firmaGrilla = `${modoVista}:${
+    const firmaGrilla = `${estado.modoActivo}:${modoVista}:${
       horarioActivo
-        ? horarioActivo.id ||
-          (horarioActivo.registros || [])
+        ? `${horarioActivo.id || ""}:${horarioActivo.puntaje ?? ""}:${(
+            horarioActivo.registros || []
+          )
             .map((r) => r.id || `${r.clv_materia}:${r.grupo}`)
-            .join(",")
+            .join(",")}`
         : "empty"
     }`;
-    const animarBloques =
-      firmaGrilla !== ultimaFirmaGrilla && (horarioActivo?.registros?.length || 0) > 0;
-    ultimaFirmaGrilla = firmaGrilla;
-
-    renderizarGrillaSemanal(
-      {
-        grillaEl: els.grillaSemanal,
-        tituloEl: els.studioTitulo,
-        kpisEl: els.studioKpis,
-        bannerAdvertenciasEl: els.bannerAdvertencias,
-        leyendaImpresionEl: els.leyendaImpresion,
-      },
-      horarioActivo,
-      bloqueInspectorId,
-      {
-        mapaColores: mapaColoresGlobal,
-        animarBloques,
-      }
-    );
-
-    const regInspectado =
-      horarioActivo?.registros?.find(
-        (r) => (r.id || `${r.clv_materia}:${r.grupo}`) === registroInspectorId
-      ) || null;
-    const colorInspector = regInspectado
-      ? asignarColorMateria(regInspectado.clv_materia, mapaColoresGlobal)
-      : "";
-    renderizarInspectorBloque(els.inspectorBloque, regInspectado, colorInspector);
-    if (regInspectado && registroInspectorId !== ultimoInspectorRegistroId) {
-      reanimarClase(els.inspectorBloque, "is-entering");
+    if (firmaGrilla !== ultimaFirmaGrilla) {
+      const animarBloques = (horarioActivo?.registros?.length || 0) > 0;
+      renderizarGrillaSemanal(
+        {
+          grillaEl: els.grillaSemanal,
+          tituloEl: els.studioTitulo,
+          kpisEl: els.studioKpis,
+          bannerAdvertenciasEl: els.bannerAdvertencias,
+          leyendaImpresionEl: els.leyendaImpresion,
+        },
+        horarioActivo,
+        bloqueInspectorId,
+        {
+          mapaColores: mapaColoresGlobal,
+          animarBloques,
+        }
+      );
+      ultimaFirmaGrilla = firmaGrilla;
     }
-    ultimoInspectorRegistroId = regInspectado ? registroInspectorId : "";
+
+    sincronizarSoloInspector(estado);
     actualizarNavActivo();
 
     if (els.footerDatasetInfo) {
       const m = estado.metadata;
-      els.footerDatasetInfo.textContent = m
+      els.footerDatasetInfo.textContent = esPersonalizado
+        ? `MODO PERSONALIZADO · ${estado.horarios.length} OPCIONES GUARDADAS LOCALMENTE`
+        : m
         ? `${m.etiqueta_semestre || m.semestre} · ${m.nombre_carrera || `CARR ${m.carrera}`} · ${
             m.total_registros ?? estado.horarios.length
           } REGISTROS`
@@ -1963,9 +3000,9 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
         if (estadoNuevo.preferencias.preferenciaModalidad !== "indistinto") {
           ctrl.actualizarPreferencias({ preferenciaModalidad: "indistinto" });
         }
-        ctrl.actualizarFiltros({ semestresGrupo: [], soloPresenciales: false });
+        ctrl.actualizarFiltros({ semestresGrupo: [], gruposExcluidos: [], soloPresenciales: false });
       } else {
-        ctrl.actualizarFiltros({ semestresGrupo: [] });
+        ctrl.actualizarFiltros({ semestresGrupo: [], gruposExcluidos: [] });
       }
       const nombreCarr =
         estadoNuevo.metadata?.nombre_carrera ||
@@ -2219,16 +3256,517 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
 
   els.btnAgruparGrupo?.addEventListener("click", () => {
     modoCatalogo = "grupo";
+    modoCatalogoPorModo[ctrl.obtenerModoActivo()] = "grupo";
     sincronizarVista();
   });
 
   els.btnAgruparMateria?.addEventListener("click", () => {
     modoCatalogo = "materia";
+    modoCatalogoPorModo[ctrl.obtenerModoActivo()] = "materia";
     sincronizarVista();
+  });
+
+  const cambiarFuenteModo = (destinoRaw) => {
+    const destino = destinoRaw === "personalizado" ? "personalizado" : "catalogo";
+    if (ctrl.obtenerModoActivo() === destino) {
+      return;
+    }
+    bloqueInspectorId = "";
+    registroInspectorId = "";
+    ultimoInspectorRegistroId = "";
+    ultimasSeleccionadas = new Set();
+    ultimaFirmaCatalogos = "";
+    cacheCatalogos = null;
+    ultimaFirmaListaCatalogo = "";
+    ultimaFirmaSeleccionadas = "";
+    ultimaFirmaManual = "";
+    ultimaFirmaRecs = "";
+    ultimaFirmaGrilla = "";
+    modoCatalogo = modoCatalogoPorModo[destino] || "materia";
+    guardarEnLocalStorage(CLAVE_STORAGE_MODO, destino);
+    ctrl.cambiarModo(destino);
+    mostrarToast(
+      destino === "personalizado" ? "Modo Personalizado activo" : "Modo Catálogo FES Aragón activo"
+    );
+  };
+
+  els.workspaceSwitcher?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-modo-fuente]");
+    if (!btn) return;
+    els.workspaceSwitcher.open = false;
+    cambiarFuenteModo(btn.dataset.modoFuente);
+  });
+
+  // Editor modal desacoplado para Modo Personalizado
+  const generarOpcionesHoraFranja = (minStart, maxEnd, defaultMin) => {
+    const opts = [];
+    for (let m = minStart; m <= maxEnd; m += 30) {
+      const txt = minutosAHora(m);
+      const sel = m === defaultMin ? "selected" : "";
+      opts.push(`<option value="${m}" ${sel}>${txt}</option>`);
+    }
+    return opts.join("");
+  };
+
+  const agregarFilaFranjaModal = (diasActivos = ["LU", "MI"], inicioMin = 420, finMin = 540) => {
+    if (!els.customFranjasLista) return;
+    const diasSet = new Set(diasActivos);
+    const row = doc.createElement("div");
+    row.className = "custom-franja-row";
+    row.innerHTML = `
+      <div class="custom-day-chips" role="group" aria-label="Días de la franja">
+        ${DIAS_SEMANA.map(
+          (d) =>
+            `<button type="button" class="custom-day-chip ${
+              diasSet.has(d) ? "is-active" : ""
+            }" data-franja-dia="${d}" aria-pressed="${diasSet.has(d)}">${d}</button>`
+        ).join("")}
+      </div>
+      <div class="custom-franja-times">
+        <div class="field-group">
+          <label class="field-label">INICIO</label>
+          <select class="select-control select-sm" data-franja-inicio>
+            ${generarOpcionesHoraFranja(360, 1350, inicioMin)}
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">FIN</label>
+          <select class="select-control select-sm" data-franja-fin>
+            ${generarOpcionesHoraFranja(390, 1380, finMin)}
+          </select>
+        </div>
+        <button type="button" class="btn-outline btn-xs custom-franja-remove" data-quitar-franja title="Quitar franja">
+          Quitar
+        </button>
+      </div>
+    `;
+    els.customFranjasLista.appendChild(row);
+  };
+
+  const agruparBloquesParaFranjasModal = (bloques = []) => {
+    if (!Array.isArray(bloques) || bloques.length === 0) {
+      return [];
+    }
+    const grupos = new Map();
+    for (const b of bloques) {
+      const key = `${b.inicio_min}|${b.fin_min}`;
+      if (!grupos.has(key)) {
+        grupos.set(key, {
+          dias: [],
+          inicioMin: b.inicio_min,
+          finMin: b.fin_min,
+        });
+      }
+      if (!grupos.get(key).dias.includes(b.dia)) {
+        grupos.get(key).dias.push(b.dia);
+      }
+    }
+    return Array.from(grupos.values());
+  };
+
+  const cambiarTabModalEditor = (tab = "formulario") => {
+    const esImportar = tab === "importar";
+    els.tabModalFormulario?.classList.toggle("is-active", !esImportar);
+    els.tabModalFormulario?.setAttribute("aria-selected", String(!esImportar));
+    els.tabModalImportar?.classList.toggle("is-active", esImportar);
+    els.tabModalImportar?.setAttribute("aria-selected", String(esImportar));
+    if (els.panelModalFormulario) els.panelModalFormulario.hidden = esImportar;
+    if (els.panelModalImportar) els.panelModalImportar.hidden = !esImportar;
+  };
+
+  const abrirModalEditor = (tab = "formulario", registroEditar = null) => {
+    if (!els.modalEditorPersonalizado) return;
+    if (els.customFormError) {
+      els.customFormError.hidden = true;
+      els.customFormError.textContent = "";
+    }
+    if (els.customImportFeedback) {
+      els.customImportFeedback.hidden = true;
+      els.customImportFeedback.textContent = "";
+      els.customImportFeedback.classList.remove("is-error", "is-success");
+    }
+
+    if (els.modalEditorTitulo) {
+      els.modalEditorTitulo.textContent = registroEditar
+        ? `Editar ${registroEditar.materia}`
+        : "Agregar materia o grupo";
+    }
+    if (els.customInputId) {
+      els.customInputId.value = registroEditar
+        ? registroEditar.id || `${registroEditar.clv_materia}:${registroEditar.grupo}`
+        : "";
+    }
+    if (els.customInputMateria) {
+      els.customInputMateria.value = registroEditar?.materia || "";
+    }
+    if (els.customInputGrupo) {
+      els.customInputGrupo.value = registroEditar?.grupo || "G1";
+    }
+    if (els.customInputClave) {
+      els.customInputClave.value = registroEditar?.clv_materia || "";
+    }
+    if (els.customInputModalidad) {
+      els.customInputModalidad.value =
+        MODALIDADES_VALIDAS.has(registroEditar?.tipo_clase)
+          ? registroEditar.tipo_clase
+          : "PRESENCIAL";
+    }
+    if (els.customInputSalon) {
+      els.customInputSalon.value = registroEditar?.salon || "";
+    }
+    if (els.customInputProfesor) {
+      els.customInputProfesor.value = registroEditar?.profesor || "";
+    }
+
+    if (els.customFranjasLista) {
+      els.customFranjasLista.innerHTML = "";
+      const franjas = agruparBloquesParaFranjasModal(registroEditar?.bloques || []);
+      if (franjas.length > 0) {
+        for (const f of franjas) {
+          agregarFilaFranjaModal(f.dias, f.inicioMin, f.finMin);
+        }
+      } else {
+        agregarFilaFranjaModal(["LU", "MI"], 420, 540);
+      }
+    }
+
+    cambiarTabModalEditor(tab);
+    if (typeof els.modalEditorPersonalizado.showModal === "function") {
+      if (!els.modalEditorPersonalizado.open) {
+        els.modalEditorPersonalizado.showModal();
+      }
+    } else {
+      els.modalEditorPersonalizado.setAttribute("open", "");
+    }
+    if (tab === "formulario") {
+      els.customInputMateria?.focus();
+    } else {
+      els.customTextareaPegar?.focus();
+    }
+  };
+
+  const cerrarModalEditor = () => {
+    if (!els.modalEditorPersonalizado) return;
+    if (typeof els.modalEditorPersonalizado.close === "function") {
+      if (els.modalEditorPersonalizado.open) {
+        els.modalEditorPersonalizado.close();
+      }
+    } else {
+      els.modalEditorPersonalizado.removeAttribute("open");
+    }
+  };
+
+  els.btnNuevaMateriaTop?.addEventListener("click", () => abrirModalEditor("formulario"));
+  els.btnCustomNueva?.addEventListener("click", () => abrirModalEditor("formulario"));
+  els.btnCustomImportar?.addEventListener("click", () => abrirModalEditor("importar"));
+  els.btnCerrarModalEditor?.addEventListener("click", cerrarModalEditor);
+  els.btnCancelarModalCustom?.addEventListener("click", cerrarModalEditor);
+
+  els.modalEditorPersonalizado?.addEventListener("click", (e) => {
+    if (e.target === els.modalEditorPersonalizado) {
+      cerrarModalEditor();
+    }
+  });
+  els.tabModalFormulario?.addEventListener("click", () => cambiarTabModalEditor("formulario"));
+  els.tabModalImportar?.addEventListener("click", () => cambiarTabModalEditor("importar"));
+
+  els.btnAgregarFranja?.addEventListener("click", () => {
+    agregarFilaFranjaModal(["VI"], 540, 660);
+  });
+
+  els.customFranjasLista?.addEventListener("click", (e) => {
+    const chipDia = e.target.closest("[data-franja-dia]");
+    if (chipDia) {
+      const activo = !chipDia.classList.contains("is-active");
+      chipDia.classList.toggle("is-active", activo);
+      chipDia.setAttribute("aria-pressed", String(activo));
+      return;
+    }
+    const quitarBtn = e.target.closest("[data-quitar-franja]");
+    if (quitarBtn) {
+      const filas = els.customFranjasLista.querySelectorAll(".custom-franja-row");
+      const row = quitarBtn.closest(".custom-franja-row");
+      if (filas.length <= 1) {
+        for (const c of row.querySelectorAll("[data-franja-dia]")) {
+          c.classList.remove("is-active");
+          c.setAttribute("aria-pressed", "false");
+        }
+      } else {
+        row?.remove();
+      }
+    }
+  });
+
+  els.formMateriaPersonalizada?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (els.customFormError) {
+      els.customFormError.hidden = true;
+      els.customFormError.textContent = "";
+    }
+
+    try {
+      const idAnterior = els.customInputId?.value.trim() || null;
+      const materia = els.customInputMateria?.value.trim() || "";
+      const grupo = els.customInputGrupo?.value.trim() || "G1";
+      const clave = els.customInputClave?.value.trim() || "";
+      const modalidad = els.customInputModalidad?.value || "PRESENCIAL";
+      const salon = els.customInputSalon?.value.trim() || "";
+      const profesor = els.customInputProfesor?.value.trim() || "";
+
+      const bloques = [];
+      const filas = els.customFranjasLista?.querySelectorAll(".custom-franja-row") || [];
+      for (const row of filas) {
+        const diasActivos = Array.from(
+          row.querySelectorAll("[data-franja-dia].is-active")
+        ).map((b) => b.dataset.franjaDia);
+        if (diasActivos.length === 0) {
+          continue;
+        }
+        const inicioMin = Number(row.querySelector("[data-franja-inicio]")?.value);
+        const finMin = Number(row.querySelector("[data-franja-fin]")?.value);
+        if (!Number.isFinite(inicioMin) || !Number.isFinite(finMin) || inicioMin >= finMin) {
+          throw new Error("La hora de inicio debe ser menor que la hora de fin en cada franja.");
+        }
+        for (const dia of diasActivos) {
+          bloques.push({ dia, inicio_min: inicioMin, fin_min: finMin });
+        }
+      }
+
+      if (bloques.length === 0 && modalidad !== "A DISTANCIA") {
+        throw new Error(
+          "Selecciona al menos un día en una franja horaria o elige modalidad A DISTANCIA."
+        );
+      }
+
+      const guardado = ctrl.guardarRegistroPersonalizado(
+        {
+          materia,
+          clv_materia: clave,
+          grupo,
+          tipo_clase: modalidad,
+          salon,
+          profesor,
+          bloques,
+        },
+        idAnterior
+      );
+      if (ctrl.obtenerModoActivo() !== "personalizado") {
+        cambiarFuenteModo("personalizado");
+      }
+      if (!ctrl.obtenerEstado().materiasSeleccionadas.includes(guardado.clv_materia)) {
+        ctrl.alternarMateriaSeleccionada(guardado.clv_materia);
+      }
+      persistirSlicePersonalizado();
+      recalcularRecomendaciones();
+      cerrarModalEditor();
+      mostrarToast(
+        idAnterior
+          ? `Actualizado: ${guardado.materia} (${guardado.grupo})`
+          : `Agregado: ${guardado.materia} (${guardado.grupo})`,
+        "success"
+      );
+    } catch (err) {
+      if (els.customFormError) {
+        els.customFormError.textContent = err?.message || "No se pudo guardar el registro.";
+        els.customFormError.hidden = false;
+      }
+    }
+  });
+
+  const mostrarFeedbackImport = (mensaje, tipo = "success") => {
+    if (!els.customImportFeedback) return;
+    els.customImportFeedback.hidden = false;
+    els.customImportFeedback.textContent = mensaje;
+    els.customImportFeedback.classList.toggle("is-error", tipo === "error");
+    els.customImportFeedback.classList.toggle("is-success", tipo === "success");
+  };
+
+  els.btnAplicarPegado?.addEventListener("click", () => {
+    const texto = els.customTextareaPegar?.value || "";
+    const reemplazar = Boolean(els.customImportReemplazar?.checked);
+    const { registros, errores } = parsearTextoHorariosPersonalizados(texto);
+
+    if (registros.length === 0 && errores.length === 0) {
+      mostrarFeedbackImport("Escribe o pega al menos una línea con horario.", "error");
+      return;
+    }
+
+    if (registros.length > 0) {
+      const res = ctrl.importarRegistrosPersonalizados(registros, { reemplazar });
+      if (ctrl.obtenerModoActivo() !== "personalizado") {
+        cambiarFuenteModo("personalizado");
+      }
+      persistirSlicePersonalizado();
+      recalcularRecomendaciones();
+      const resumen = `Importados: ${res.agregados} nuevos, ${res.actualizados} actualizados.`;
+      if (errores.length === 0) {
+        if (els.customTextareaPegar) els.customTextareaPegar.value = "";
+        cerrarModalEditor();
+        mostrarToast(resumen, "success");
+      } else {
+        const detalle = errores
+          .map((er) => `Línea ${er.linea}: ${er.motivo}`)
+          .join("\n");
+        mostrarFeedbackImport(`${resumen}\nCon errores:\n${detalle}`, "error");
+      }
+    } else {
+      const detalle = errores
+        .map((er) => `Línea ${er.linea}: ${er.motivo}`)
+        .join("\n");
+      mostrarFeedbackImport(`No se pudieron importar líneas:\n${detalle}`, "error");
+    }
+  });
+
+  els.btnCargarArchivoJson?.addEventListener("click", () => {
+    els.customInputArchivoJson?.click();
+  });
+
+  els.customInputArchivoJson?.addEventListener("change", async (e) => {
+    const archivo = e.target.files?.[0];
+    if (!archivo) return;
+    try {
+      const contenido = await archivo.text();
+      const importado = importarCatalogoPersonalizadoJSON(contenido);
+      const reemplazar = Boolean(els.customImportReemplazar?.checked);
+      const res = ctrl.importarRegistrosPersonalizados(importado.horarios, { reemplazar });
+      if (ctrl.obtenerModoActivo() !== "personalizado") {
+        cambiarFuenteModo("personalizado");
+      }
+      persistirSlicePersonalizado();
+      recalcularRecomendaciones();
+      cerrarModalEditor();
+      mostrarToast(
+        `JSON importado (${res.agregados} nuevos, ${res.actualizados} actualizados)`,
+        "success"
+      );
+    } catch (err) {
+      mostrarFeedbackImport(err?.message || "Archivo JSON inválido.", "error");
+    } finally {
+      e.target.value = "";
+    }
+  });
+
+  els.btnCustomExportar?.addEventListener("click", () => {
+    const estado = ctrl.obtenerEstado();
+    if (estado.horarios.length === 0) {
+      mostrarToast("Agrega materias personalizadas antes de exportar", "warning");
+      return;
+    }
+    const payload = exportarCatalogoPersonalizadoJSON(estado.horarios, estado.metadata);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = globalThis.URL?.createObjectURL?.(blob);
+    if (!url) return;
+    const link = doc.createElement("a");
+    link.href = url;
+    link.download = "horario-personalizado.json";
+    doc.body?.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => globalThis.URL?.revokeObjectURL?.(url), 1000);
+    mostrarToast("Catálogo personalizado exportado en JSON", "success");
+  });
+
+  els.btnCustomCompartir?.addEventListener("click", async () => {
+    const estado = ctrl.obtenerEstado();
+    if (estado.horarios.length === 0) {
+      mostrarToast("Agrega materias antes de generar un enlace", "warning");
+      return;
+    }
+    try {
+      const hash = await codificarHorarioHash(estado.horarios);
+      const baseUrl = globalThis.location
+        ? `${globalThis.location.origin}${globalThis.location.pathname}#c=${hash}`
+        : `#c=${hash}`;
+      if (globalThis.history?.replaceState) {
+        globalThis.history.replaceState(null, "", `#c=${hash}`);
+      }
+      if (globalThis.navigator?.clipboard?.writeText) {
+        await globalThis.navigator.clipboard.writeText(baseUrl);
+        mostrarToast("Enlace compartido copiado al portapapeles", "success");
+      } else {
+        mostrarToast("Enlace generado en la barra de direcciones (#c=...)", "success");
+      }
+    } catch (err) {
+      mostrarToast(err?.message || "No se pudo generar el enlace", "warning");
+    }
   });
 
   // Eventos: catálogo de materias y grupos
   els.catalogoMaterias?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-ir-personalizado]")) {
+      cambiarFuenteModo("personalizado");
+      return;
+    }
+
+    const abrirModalBtn = e.target.closest("[data-abrir-modal-personalizado]");
+    if (abrirModalBtn) {
+      abrirModalEditor(abrirModalBtn.dataset.abrirModalPersonalizado || "formulario");
+      return;
+    }
+
+    const copiarBtn = e.target.closest("[data-copiar-personalizado]");
+    if (copiarBtn) {
+      const idBuscado = copiarBtn.dataset.copiarPersonalizado;
+      const estado = ctrl.obtenerEstado();
+      const registro = estado.horarios.find(
+        (r) => (r.id || `${r.clv_materia}:${r.grupo}`) === idBuscado
+      );
+      if (registro) {
+        const res = ctrl.copiarAlModoPersonalizado([registro]);
+        persistirSlicePersonalizado();
+        if (res.agregados > 0) {
+          mostrarToast(
+            `Copiado a Personalizado: ${registro.materia} (${registro.grupo})`,
+            "success"
+          );
+        } else {
+          mostrarToast("Ese grupo ya existe en tu Modo Personalizado", "info");
+        }
+      }
+      return;
+    }
+
+    const editarBtn = e.target.closest("[data-editar-personalizado]");
+    if (editarBtn) {
+      const idBuscado = editarBtn.dataset.editarPersonalizado;
+      const estado = ctrl.obtenerEstado();
+      const registro = estado.horarios.find(
+        (r) => (r.id || `${r.clv_materia}:${r.grupo}`) === idBuscado
+      );
+      if (registro) {
+        abrirModalEditor("formulario", registro);
+      }
+      return;
+    }
+
+    const duplicarBtn = e.target.closest("[data-duplicar-personalizado]");
+    if (duplicarBtn) {
+      const dup = ctrl.duplicarRegistroPersonalizado(
+        duplicarBtn.dataset.duplicarPersonalizado
+      );
+      if (dup) {
+        persistirSlicePersonalizado();
+        mostrarToast(`Grupo duplicado: ${dup.materia} (${dup.grupo})`, "success");
+      }
+      return;
+    }
+
+    const eliminarBtn = e.target.closest("[data-eliminar-personalizado]");
+    if (eliminarBtn) {
+      if (
+        ctrl.eliminarRegistroPersonalizado(
+          eliminarBtn.dataset.eliminarPersonalizado
+        )
+      ) {
+        persistirSlicePersonalizado();
+        recalcularRecomendaciones();
+        mostrarToast("Opción eliminada del catálogo personalizado");
+      }
+      return;
+    }
+
     const expandGrupoBtn = e.target.closest("[data-expand-grupo]");
     if (expandGrupoBtn) {
       const grp = expandGrupoBtn.dataset.expandGrupo;
@@ -2349,6 +3887,24 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     ctrl.construirHorarioManual([]);
   });
 
+  els.btnCopiarSeleccionPersonalizado?.addEventListener("click", () => {
+    const estado = ctrl.obtenerEstado();
+    const registros = estado.horarios.filter((r) =>
+      estaGrupoSeleccionadoParaMateria(estado, r.clv_materia, r.grupo)
+    );
+    if (registros.length === 0) return;
+    const res = ctrl.copiarAlModoPersonalizado(registros);
+    persistirSlicePersonalizado();
+    if (res.agregados > 0) {
+      mostrarToast(
+        `${res.agregados} opciones copiadas a tu Modo Personalizado`,
+        "success"
+      );
+    } else {
+      mostrarToast("Todas las opciones elegidas ya están en Modo Personalizado");
+    }
+  });
+
   // Barra lateral colapsable (escritorio y móvil)
   const esVistaMovil = () =>
     typeof globalThis.innerWidth === "number" && globalThis.innerWidth <= 1024;
@@ -2467,7 +4023,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (!bloqueBtn) return;
     bloqueInspectorId = bloqueBtn.dataset.inspeccionarBloque || "";
     registroInspectorId = bloqueBtn.dataset.registroId || "";
-    sincronizarVista();
+    sincronizarSoloInspector();
   });
 
   const limpiarHoverMateria = () => {
@@ -2508,7 +4064,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (e.target.closest("[data-cerrar-inspector-bloque]")) {
       bloqueInspectorId = "";
       registroInspectorId = "";
-      sincronizarVista();
+      sincronizarSoloInspector();
       return;
     }
 
@@ -2573,7 +4129,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   // Cierre automático de submenús popover al hacer clic fuera o elegir una acción
   doc.addEventListener("click", (e) => {
     const menusAbiertos = doc.querySelectorAll(
-      "details.row-actions-menu[open], details.dropdown-menu[open]"
+      "details.row-actions-menu[open], details.dropdown-menu[open], details.workspace-switcher[open]"
     );
     for (const menu of menusAbiertos) {
       const clickDentro = menu.contains(e.target);
@@ -2615,9 +4171,62 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (els.seccionGrilla) observer.observe(els.seccionGrilla);
   }
 
-  // Carga inicial de índice de carreras (último semestre) y selección predeterminada
+  // 1) Cargar catálogo personalizado persistido y enlace compartido (#c=...)
+  const habiaPersistenciaLocal = cargarPersistenciaPersonalizada();
+  let modoInicial = "catalogo";
+  try {
+    const guardadoModo = globalThis.localStorage?.getItem(CLAVE_STORAGE_MODO);
+    if (guardadoModo === "personalizado") {
+      modoInicial = "personalizado";
+    }
+  } catch {
+    // Ignora almacenamiento inaccesible
+  }
+
+  const hashActual = globalThis.location?.hash || "";
+  if (hashActual.startsWith("#c=")) {
+    try {
+      const registrosCompartidos = await decodificarHorarioHash(hashActual);
+      const actualesCustom = ctrl.serializarSlicePersonalizado().horarios || [];
+      const confirmarReemplazo =
+        actualesCustom.length === 0 ||
+        typeof globalThis.confirm !== "function" ||
+        globalThis.confirm(
+          "Se detectó un horario compartido en el enlace. ¿Deseas importarlo en tu Modo Personalizado?"
+        );
+      if (confirmarReemplazo) {
+        ctrl.importarRegistrosPersonalizados(registrosCompartidos, {
+          reemplazar: actualesCustom.length === 0,
+        });
+        persistirSlicePersonalizado();
+        modoInicial = "personalizado";
+        mostrarToast(
+          `Horario compartido cargado (${registrosCompartidos.length} opciones)`,
+          "success"
+        );
+      }
+    } catch (err) {
+      mostrarToast(
+        `No se pudo leer el enlace compartido: ${err?.message || "formato inválido"}`,
+        "warning"
+      );
+    }
+  } else if (habiaPersistenciaLocal && modoInicial === "personalizado") {
+    // Asegura vista personalizada lista de inmediato incluso antes de consultar red
+    modoCatalogo = modoCatalogoPorModo.personalizado;
+    ctrl.cambiarModo("personalizado");
+  }
+
+  if (modoInicial === "personalizado" && ctrl.obtenerModoActivo() !== "personalizado") {
+    modoCatalogo = modoCatalogoPorModo.personalizado;
+    ctrl.cambiarModo("personalizado");
+  }
+
+  // 2) Carga inicial de índice de carreras (último semestre) y selección predeterminada
   els.topbarProgress?.classList.add("is-loading");
-  renderizarSkeletonCatalogo(els.catalogoMaterias);
+  if (ctrl.obtenerModoActivo() === "catalogo") {
+    renderizarSkeletonCatalogo(els.catalogoMaterias);
+  }
   try {
     const indice = await cargarIndiceDatasets();
     baseDataUrl = indice.baseUrl;
@@ -2646,13 +4255,33 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.badgeSemestreActivo,
       semestreActivoInfo
     );
-    await ctrl.cargarDatos(`${baseDataUrl}/${archivoActivo}`);
-  } catch (err) {
-    if (els.telemetryRecomendaciones) {
-      els.telemetryRecomendaciones.textContent = "ERROR AL CARGAR DATOS";
+    const { metadata, horarios } = await cargarDataset(`${baseDataUrl}/${archivoActivo}`);
+    if (ctrl.obtenerModoActivo() === "catalogo") {
+      ctrl.establecerDatos({ metadata, horarios });
+    } else {
+      // Hidratar catálogo oficial en segundo plano sin quitar el Modo Personalizado activo
+      ctrl.cambiarModo("catalogo");
+      ctrl.establecerDatos({ metadata, horarios });
+      modoCatalogo = modoCatalogoPorModo.personalizado;
+      ctrl.cambiarModo("personalizado");
     }
-    if (els.catalogoMaterias) {
-      els.catalogoMaterias.innerHTML = `<div class="rec-empty-cell">No se pudieron cargar los horarios (${err.message}). Sirve el proyecto desde un servidor estático (por ejemplo, <code>python -m http.server</code>).</div>`;
+  } catch (err) {
+    if (ctrl.obtenerModoActivo() === "catalogo") {
+      if (els.telemetryRecomendaciones) {
+        els.telemetryRecomendaciones.textContent = "ERROR AL CARGAR DATOS";
+      }
+      if (els.catalogoMaterias) {
+        els.catalogoMaterias.innerHTML = `
+          <div class="rec-empty-cell catalog-offline-box">
+            <span>No se pudieron cargar los horarios oficiales (${err.message}). Sirve el proyecto desde un servidor estático (por ejemplo, <code>python -m http.server</code>) o arma tu propio horario sin conexión.</span>
+            <div>
+              <button type="button" class="btn-outline btn-xs" data-ir-personalizado>
+                Ir a Modo Personalizado
+              </button>
+            </div>
+          </div>
+        `;
+      }
     }
   } finally {
     els.topbarProgress?.classList.remove("is-loading");
