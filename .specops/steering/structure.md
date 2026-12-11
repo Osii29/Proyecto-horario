@@ -16,7 +16,7 @@ inclusion: always
 - `scheduler.js`: Motor puro de horarios, choques, métricas, concentración diaria, puntaje, Branch-and-Bound y diagnóstico.
 - `app.js`: Slices aislados (`catalogo` | `personalizado`), normalizador canónico, parser rápido, codec `#c=`, persistencia `localStorage`, carga de datasets, filtros multiparámetro, dirty flags de vista y enlaces al DOM.
 - `render.js`: Renderizado HTML del catálogo (acciones por modo), chips, tarjetas de recomendación, grilla semanal (`06:00–23:00`), carriles solapados y exportación PNG.
-- `index.html` y `styles.css`: Estructura y diseño Dark Swiss Architectural Studio con conmutador de modos y `<dialog>` modal editor.
+- `index.html` y `styles.css`: Estructura y diseño Dark Swiss Architectural Studio con conmutador de modos, drawer móvil superpuesto, dock inferior y modales `<dialog>` (editor personalizado, ajustes avanzados y guía rápida).
 - `etl/conexion.py` y `etl/build_data.py`: Extracción y normalización desde `queysA.php`.
 
 ## Module Boundaries

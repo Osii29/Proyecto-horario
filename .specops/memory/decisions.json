@@ -1,4 +1,33 @@
 {
   "version": 1,
-  "decisions": []
+  "decisions": [
+    {
+      "specId": "modo-horario-personalizado",
+      "date": "2026-12-11T05:12:12Z",
+      "category": "data-contract",
+      "title": "Contrato canónico único con claves deterministas USR_*",
+      "summary": "normalizarRegistroPersonalizado genera claves deterministas FNV-1a base36 (USR_*) para materias sin clave oficial y fija cupo: null, evitando fusiones silenciosas en consolidarRegistrosPorGrupoMateria sin duplicar scheduler.js ni render.js."
+    },
+    {
+      "specId": "modo-horario-personalizado",
+      "date": "2026-12-11T05:12:12Z",
+      "category": "state-management",
+      "title": "Slices aislados por modo en crearControladorHorarios()",
+      "summary": "Separación de estado, filtros, preferencias y selecciones entre slices catalogo y personalizado mediante estadoActual() y capacidad opcional soportaSemestrePorGrupo, evitando contaminación cruzada y manteniendo retrocompatibilidad con pruebas existentes."
+    },
+    {
+      "specId": "modo-horario-personalizado",
+      "date": "2026-12-11T05:12:12Z",
+      "category": "ui-architecture",
+      "title": "Selector en .brand-cell, tema Ámbar por modo y modal <dialog> desacoplado",
+      "summary": "#workspace-switcher integra el cambio entre FES Aragón y Modo Personalizado dentro de .brand-cell preparando futuras escuelas; [data-mode='personalizado'] aplica tema Ámbar (#c88a55) sobre grafito cálido; el editor <dialog> vive fuera de #catalogo-materias y sincronizarVista usa dirty flags por slice."
+    },
+    {
+      "specId": "simplificacion-ux-ajustes-avanzados",
+      "date": "2026-12-11T05:30:45Z",
+      "category": "ux-simplification",
+      "title": "Separación de ajustes avanzados, drawer overlay móvil y divulgación progresiva",
+      "summary": "Solapamientos, cupo mínimo, pesos avanzados y límite pasan a <dialog id='modal-ajustes-avanzados'> preservando IDs internos; <= 1024px usa drawer fixed + #mobile-dock; secciones vacías y modalidad sin oferta se ocultan progresivamente y la ayuda vive en <dialog id='modal-ayuda-rapida'>."
+    }
+  ]
 }

@@ -33,6 +33,7 @@ import {
   renderizarCatalogoPorGrupo,
   renderizarGrillaSemanal,
   renderizarMateriasSeleccionadas,
+  renderizarRecomendaciones,
 } from "../render.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1119,4 +1120,28 @@ test("flujo integrado híbrido: clonar FES Aragón + materia propia + bloque fij
   const hash = await codificarHorarioHash(ctrl.obtenerEstado().horarios);
   const desdeHash = await decodificarHorarioHash(hash);
   assert.equal(desdeHash.length, ctrl.obtenerEstado().horarios.length);
+});
+
+test("renderizarRecomendaciones muestra onboarding compacto y contextual según el modo", () => {
+  const contCatalogo = { innerHTML: "", classList: { remove() {}, add() {} } };
+  renderizarRecomendaciones(contCatalogo, null, null, null, null, 6, {
+    esModoPersonalizado: false,
+    totalCatalogo: 100,
+  });
+  assert.match(contCatalogo.innerHTML, /empty-onboarding-compact/);
+  assert.match(contCatalogo.innerHTML, /data-action="enfocar-busqueda"/);
+
+  const contCustomVacio = { innerHTML: "", classList: { remove() {}, add() {} } };
+  renderizarRecomendaciones(contCustomVacio, null, null, null, null, 6, {
+    esModoPersonalizado: true,
+    totalCatalogo: 0,
+  });
+  assert.match(contCustomVacio.innerHTML, /data-action="abrir-editor-personalizado"/);
+
+  const contCustomPoblado = { innerHTML: "", classList: { remove() {}, add() {} } };
+  renderizarRecomendaciones(contCustomPoblado, null, null, null, null, 6, {
+    esModoPersonalizado: true,
+    totalCatalogo: 3,
+  });
+  assert.match(contCustomPoblado.innerHTML, /data-action="enfocar-busqueda"/);
 });

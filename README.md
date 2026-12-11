@@ -14,7 +14,7 @@ proyecto-horarios/
 │   ├── index.json            # Índice automático de especificaciones
 │   ├── steering/             # Contexto persistente (product, tech, structure, dependencies, repo-map)
 │   └── memory/               # Memoria de decisiones y patrones entre specs
-├── index.html                # Interfaz Dark Swiss Architectural Studio (modos Catálogo | Personalizado y modal editor)
+├── index.html                # Interfaz Dark Swiss Architectural Studio (modales avanzados/ayuda y dock móvil)
 ├── styles.css                # Sistema visual reticular, responsivo y @media print
 ├── render.js                 # Renderizado DOM, rango 06:00-23:00, acciones por modo y exportación PNG
 ├── scheduler.js              # Motor puro: choques, backtracking, métricas, puntaje y diagnóstico

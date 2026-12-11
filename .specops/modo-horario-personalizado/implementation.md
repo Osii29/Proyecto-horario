@@ -1,8 +1,8 @@
 # Diario de Implementación: Modo de Horario Personalizado (Fase 1)
 
 ## Summary
-Implementación técnica de la **Fase 1 (`modo-horario-personalizado`)** completada en `app.js`, `render.js`, `scheduler.js`, `index.html`, `styles.css`, `tests/app.test.mjs`, `README.md` y `.specops/steering/`. Incluye slices aislados (`catalogo` | `personalizado`), selector desplegable `#workspace-switcher` integrado en `.brand-cell` (`FES ARAGÓN · 2027-1 ▾` / `PERSONALIZADO · MI PLAN ▾`), tema dinámico **Ámbar / Cobre Arquitectónico** (`#c88a55` sobre grafito cálido `#141210`) vía `data-mode="personalizado"`, barra lateral compacta (`+ Nueva materia | Importar | MÁS ▾`), normalizador canónico con claves deterministas `USR_*`, parser rápido de líneas, codec portátil JSON/`#c=`, clonado híbrido desde FES Aragón, modal `<dialog>` desacoplado, rango horario `06:00–23:00`, persistencia `localStorage` con manejo de `QuotaExceededError`, arranque resiliente y *dirty flags* por slice en `sincronizarVista`.
-Todas las pruebas automatizadas JS (`42/42`), Python ETL (`10/10`) y validaciones estáticas DOM/CSS pasaron tras la última edición. Queda únicamente pendiente la verificación visual interactiva en navegador vivo (`chrome_devtools` reportó `ENOENT` en `C:\Users\osiel\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`).
+Implementación de la **Fase 1 (`modo-horario-personalizado`)** completada y aprobada visualmente por el usuario (`Task 1` a `Task 8` en estado `Completed`). Incluye slices aislados (`catalogo` | `personalizado`), selector desplegable `#workspace-switcher` integrado en `.brand-cell` (`FES ARAGÓN · 2027-1 ▾` / `PERSONALIZADO · MI PLAN ▾`), tema dinámico **Ámbar / Cobre Arquitectónico** (`#c88a55` sobre grafito cálido `#141210`) vía `data-mode="personalizado"`, barra lateral compacta (`+ Nueva materia | Importar | MÁS ▾`), normalizador canónico con claves deterministas `USR_*`, parser rápido de líneas, codec portátil JSON/`#c=`, clonado híbrido desde FES Aragón, modal `<dialog>` desacoplado, rango horario `06:00–23:00`, persistencia `localStorage` con manejo explícito de `QuotaExceededError`, arranque resiliente y *dirty flags* por slice en `sincronizarVista`.
+Todas las pruebas automatizadas JS (`42/42`), Python ETL (`10/10`) y validaciones estáticas DOM/CSS pasaron tras la última edición de código, y el usuario aprobó la vista previa en navegador.
 
 ## Phase 1 Context Summary
 - Config: `.specops.json` cargado — vertical: `fullstack`, specsDir: `.specops`, taskTracking: `none`, specReview: `enabled` (`minApprovals: 1`, `allowSelfApproval: true`), evaluation: `enabled` (`minScore: 7`, `maxIterations: 2`).
@@ -32,7 +32,10 @@ Todas las pruebas automatizadas JS (`42/42`), Python ETL (`10/10`) y validacione
 - **Selector de escuela/modo en `.brand-cell` + tema Ámbar por modo (`index.html`, `styles.css`, `app.js`):** Se integró `#workspace-switcher` en la esquina superior izquierda (`FES ARAGÓN` vs `PERSONALIZADO`), se compactó `#custom-toolbar` a 3 acciones (`+ Nueva materia | Importar | MÁS ▾`) y se añadió el tema Ámbar/Cobre (`#c88a55`) bajo `[data-mode="personalizado"]` para distinguir ambos modos de un vistazo y preparar la incorporación de más escuelas sin sobrecargar `.topbar`.
 
 ## Deviations
-- **Verificación en navegador vivo (`Task 8`):** No pudo ejecutarse automáticamente con `chrome_devtools` por ausencia de `DevToolsActivePort` en Chrome local; el servidor temporal `python -m http.server 8000` fue detenido limpiamente.
+- **Rediseño UI solicitado en verificación visual:** Se movió el selector de modo/escuela desde `.topbar-nav` hacia `.brand-cell` (`#workspace-switcher`), se compactó `#custom-toolbar` a 3 elementos (`+ Nueva materia | Importar | MÁS ▾`) y se añadió el tema dinámico **Ámbar / Cobre Arquitectónico** (`[data-mode="personalizado"]`).
+- **Verificación visual en vivo:** Como `chrome_devtools` MCP no pudo enlazarse a `DevToolsActivePort`, la validación visual final en la vista previa local la realizó directamente el usuario con aprobación explícita.
 
-## Blockers
-- Depuración remota de Chrome deshabilitada (`chrome://inspect/#remote-debugging`), bloqueando la inspección visual automatizada en `Task 8`.
+## Phase 3 Completion Summary
+- **Tareas completadas:** 8/8 (`Task 1` a `Task 8` marcadas como `Completed` en `tasks.md`).
+- **Archivos modificados:** `app.js`, `render.js`, `scheduler.js`, `index.html`, `styles.css`, `tests/app.test.mjs`, `README.md`, `.specops/steering/{product,structure}.md`.
+- **Resultados de pruebas y validaciones:** `node --no-warnings --test tests/scheduler.test.mjs tests/app.test.mjs` (`42/42` pass), `python -m unittest discover -s tests -v` (`10/10` pass), `0` IDs DOM faltantes, llaves CSS balanceadas (`513/513`).

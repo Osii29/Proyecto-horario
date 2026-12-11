@@ -2103,6 +2103,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     badgeSemestreActivo: doc.getElementById("badge-semestre-activo"),
     btnToggleSidebar: doc.getElementById("btn-toggle-sidebar"),
     labelToggleSidebar: doc.getElementById("label-toggle-sidebar"),
+    btnAbrirAyuda: doc.getElementById("btn-abrir-ayuda"),
     workspaceSwitcher: doc.getElementById("workspace-switcher"),
     workspaceBrandName: doc.getElementById("workspace-brand-name"),
     btnModoCatalogo: doc.getElementById("btn-modo-catalogo"),
@@ -2113,6 +2114,8 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     btnNuevaMateriaTop: doc.getElementById("btn-nueva-materia-top"),
     datasetSelect: doc.getElementById("dataset-select"),
     panelInspector: doc.getElementById("panel-inspector"),
+    mobileInspectorBar: doc.getElementById("mobile-inspector-bar"),
+    btnCerrarDrawerMovil: doc.getElementById("btn-cerrar-drawer-movil"),
     contadorCatalogo: doc.getElementById("contador-catalogo"),
     inspectorTabs: doc.querySelector(".inspector-tabs"),
     tabPanelMaterias: doc.getElementById("tab-panel-materias"),
@@ -2120,11 +2123,24 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     badgeAjustes: doc.getElementById("badge-ajustes"),
     vistaPanelMaterias: doc.getElementById("vista-panel-materias"),
     vistaPanelAjustes: doc.getElementById("vista-panel-ajustes"),
+    bloqueModalidadEnLinea: doc.getElementById("bloque-modalidad-en-linea"),
+    btnAbrirAjustesAvanzados: doc.getElementById("btn-abrir-ajustes-avanzados"),
+    badgeAjustesAvanzados: doc.getElementById("badge-ajustes-avanzados"),
     submenuCupo: doc.getElementById("submenu-cupo"),
     badgeSubCupo: doc.getElementById("badge-sub-cupo"),
     badgeSubExclusiones: doc.getElementById("badge-sub-exclusiones"),
     badgeSubSolapamiento: doc.getElementById("badge-sub-solapamiento"),
     badgeSubPesos: doc.getElementById("badge-sub-pesos"),
+    mobileDock: doc.getElementById("mobile-dock"),
+    btnDockMaterias: doc.getElementById("btn-dock-materias"),
+    btnDockAjustes: doc.getElementById("btn-dock-ajustes"),
+    badgeDockMaterias: doc.getElementById("badge-dock-materias"),
+    badgeDockAjustes: doc.getElementById("badge-dock-ajustes"),
+    modalAjustesAvanzados: doc.getElementById("modal-ajustes-avanzados"),
+    btnCerrarModalAvanzados: doc.getElementById("btn-cerrar-modal-avanzados"),
+    btnAplicarAvanzados: doc.getElementById("btn-aplicar-avanzados"),
+    modalAyudaRapida: doc.getElementById("modal-ayuda-rapida"),
+    btnCerrarModalAyuda: doc.getElementById("btn-cerrar-modal-ayuda"),
     catalogModeSwitch: doc.querySelector(".catalog-mode-switch"),
     btnAgruparGrupo: doc.getElementById("btn-agrupar-grupo"),
     btnAgruparMateria: doc.getElementById("btn-agrupar-materia"),
@@ -2596,6 +2612,19 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.badgeAjustes.hidden = totalAjustesActivos === 0;
       els.badgeAjustes.textContent = String(totalAjustesActivos);
     }
+    const avanzadosActivos =
+      (cupoMinActual > 0 ? 1 : 0) +
+      (solapActivo ? 1 : 0) +
+      (pesosCustom ? 1 : 0) +
+      (estado.preferencias.maxCombinacionesEvaluadas !== 25000 ? 1 : 0);
+    if (els.badgeAjustesAvanzados) {
+      els.badgeAjustesAvanzados.hidden = avanzadosActivos === 0;
+      els.badgeAjustesAvanzados.textContent = String(avanzadosActivos);
+    }
+    if (els.badgeDockAjustes) {
+      els.badgeDockAjustes.hidden = totalAjustesActivos === 0;
+      els.badgeDockAjustes.textContent = String(totalAjustesActivos);
+    }
     if (els.btnLimpiarFiltros) {
       els.btnLimpiarFiltros.hidden = totalFiltrosActivos === 0;
     }
@@ -2670,6 +2699,9 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     ).length;
     const puedeConfigurarModalidad =
       clavesConEnLineaCarrera.size > 0 && materiasSelConEnLinea > 0;
+    if (els.bloqueModalidadEnLinea) {
+      els.bloqueModalidadEnLinea.hidden = clavesConEnLineaCarrera.size === 0;
+    }
 
     if (
       !puedeConfigurarModalidad &&
@@ -2787,8 +2819,22 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
 
     const totalSel = seleccionadasActual.length;
+    const tieneHorarioManualActivo =
+      modoVista === "manual" && (estado.seleccionManual?.length || 0) > 0;
     if (els.barraSeleccionadas) {
+      els.barraSeleccionadas.hidden = totalSel === 0;
       els.barraSeleccionadas.classList.toggle("is-empty", totalSel === 0);
+    }
+    if (els.seccionGrilla) {
+      els.seccionGrilla.hidden = totalSel === 0 && !tieneHorarioManualActivo;
+    }
+    if (els.badgeDockMaterias) {
+      els.badgeDockMaterias.hidden = totalSel === 0;
+      els.badgeDockMaterias.textContent = String(totalSel);
+    }
+    if (els.btnCerrarDrawerMovil) {
+      els.btnCerrarDrawerMovil.textContent =
+        totalSel > 0 ? `Listo · Ver horarios (${totalSel})` : "Listo · Ver horarios";
     }
     if (els.btnLimpiarSeleccion) {
       els.btnLimpiarSeleccion.hidden = totalSel === 0;
@@ -2813,7 +2859,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
             .slice(0, limiteVisibleRecs)
             .map((r) => `${r.id}@${r.puntaje}`)
             .join(",")}|${Boolean(estado.resultadoRecomendaciones.diagnostico)}`
-        : "none"
+        : `none:${estado.horarios.length}`
     }`;
     if (firmaRecs !== ultimaFirmaRecs) {
       renderizarDiagnostico(
@@ -2833,6 +2879,8 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
           mapaColores: mapaColoresGlobal,
           animarEntrada: animarEntradaRecs,
           mostrarBadgeLimpio: Boolean(estado.preferencias.permitirSolapamiento),
+          esModoPersonalizado: esPersonalizado,
+          totalCatalogo: estado.horarios.length,
         }
       );
       ultimaFirmaRecs = firmaRecs;
@@ -3431,13 +3479,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
 
     cambiarTabModalEditor(tab);
-    if (typeof els.modalEditorPersonalizado.showModal === "function") {
-      if (!els.modalEditorPersonalizado.open) {
-        els.modalEditorPersonalizado.showModal();
-      }
-    } else {
-      els.modalEditorPersonalizado.setAttribute("open", "");
-    }
+    abrirDialogo(els.modalEditorPersonalizado);
     if (tab === "formulario") {
       els.customInputMateria?.focus();
     } else {
@@ -3445,16 +3487,29 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   };
 
-  const cerrarModalEditor = () => {
-    if (!els.modalEditorPersonalizado) return;
-    if (typeof els.modalEditorPersonalizado.close === "function") {
-      if (els.modalEditorPersonalizado.open) {
-        els.modalEditorPersonalizado.close();
+  const abrirDialogo = (dialogEl) => {
+    if (!dialogEl) return;
+    if (typeof dialogEl.showModal === "function") {
+      if (!dialogEl.open) {
+        dialogEl.showModal();
       }
     } else {
-      els.modalEditorPersonalizado.removeAttribute("open");
+      dialogEl.setAttribute("open", "");
     }
   };
+
+  const cerrarDialogo = (dialogEl) => {
+    if (!dialogEl) return;
+    if (typeof dialogEl.close === "function") {
+      if (dialogEl.open) {
+        dialogEl.close();
+      }
+    } else {
+      dialogEl.removeAttribute("open");
+    }
+  };
+
+  const cerrarModalEditor = () => cerrarDialogo(els.modalEditorPersonalizado);
 
   els.btnNuevaMateriaTop?.addEventListener("click", () => abrirModalEditor("formulario"));
   els.btnCustomNueva?.addEventListener("click", () => abrirModalEditor("formulario"));
@@ -3462,11 +3517,31 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   els.btnCerrarModalEditor?.addEventListener("click", cerrarModalEditor);
   els.btnCancelarModalCustom?.addEventListener("click", cerrarModalEditor);
 
-  els.modalEditorPersonalizado?.addEventListener("click", (e) => {
-    if (e.target === els.modalEditorPersonalizado) {
-      cerrarModalEditor();
-    }
-  });
+  els.btnAbrirAjustesAvanzados?.addEventListener("click", () =>
+    abrirDialogo(els.modalAjustesAvanzados)
+  );
+  els.btnCerrarModalAvanzados?.addEventListener("click", () =>
+    cerrarDialogo(els.modalAjustesAvanzados)
+  );
+  els.btnAplicarAvanzados?.addEventListener("click", () =>
+    cerrarDialogo(els.modalAjustesAvanzados)
+  );
+  els.btnAbrirAyuda?.addEventListener("click", () => abrirDialogo(els.modalAyudaRapida));
+  els.btnCerrarModalAyuda?.addEventListener("click", () =>
+    cerrarDialogo(els.modalAyudaRapida)
+  );
+
+  for (const dlg of [
+    els.modalEditorPersonalizado,
+    els.modalAjustesAvanzados,
+    els.modalAyudaRapida,
+  ]) {
+    dlg?.addEventListener("click", (e) => {
+      if (e.target === dlg) {
+        cerrarDialogo(dlg);
+      }
+    });
+  }
   els.tabModalFormulario?.addEventListener("click", () => cambiarTabModalEditor("formulario"));
   els.tabModalImportar?.addEventListener("click", () => cambiarTabModalEditor("importar"));
 
@@ -3869,7 +3944,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
         );
         modoVista = "manual";
         ctrl.construirHorarioManual([...manualSinMateria, registro]);
-        els.seccionGrilla?.scrollIntoView({ behavior: "smooth" });
+        desplazarASeccionGrilla();
       }
     }
   });
@@ -3909,17 +3984,30 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   const esVistaMovil = () =>
     typeof globalThis.innerWidth === "number" && globalThis.innerWidth <= 1024;
 
+  const desplazarASeccionGrilla = () => {
+    if (!els.seccionGrilla || els.seccionGrilla.hidden) return;
+    const prefiereMovimientoReducido =
+      typeof globalThis.matchMedia === "function" &&
+      globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    els.seccionGrilla.scrollIntoView({
+      behavior: prefiereMovimientoReducido ? "auto" : "smooth",
+      block: "start",
+    });
+  };
+
   const aplicarEstadoSidebar = () => {
     const movil = esVistaMovil();
     if (movil) {
       els.appShell?.classList.remove("is-sidebar-collapsed");
       const abiertoMovil = Boolean(els.panelInspector?.classList.contains("is-open"));
+      doc.body?.classList?.toggle("is-mobile-drawer-open", abiertoMovil);
       els.btnToggleSidebar?.setAttribute("aria-expanded", String(abiertoMovil));
       if (els.labelToggleSidebar) {
         els.labelToggleSidebar.textContent = abiertoMovil ? "OCULTAR" : "PANEL";
       }
     } else {
       els.panelInspector?.classList.remove("is-open");
+      doc.body?.classList?.remove("is-mobile-drawer-open");
       els.appShell?.classList.toggle("is-sidebar-collapsed", sidebarColapsado);
       els.btnToggleSidebar?.setAttribute("aria-expanded", String(!sidebarColapsado));
       if (els.labelToggleSidebar) {
@@ -3928,24 +4016,35 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   };
 
-  const enfocarBusqueda = () => {
+  const abrirDrawerMovilEnTab = (tab = "materias") => {
     if (esVistaMovil()) {
       els.panelInspector?.classList.add("is-open");
     } else if (sidebarColapsado) {
       sidebarColapsado = false;
-      try {
-        globalThis.localStorage?.setItem("horarios:sidebarColapsado", "0");
-      } catch {
-        // Ignora errores de almacenamiento
-      }
+      guardarEnLocalStorage("horarios:sidebarColapsado", "0");
     }
     aplicarEstadoSidebar();
-    cambiarTabPanel("materias");
+    cambiarTabPanel(tab);
+  };
+
+  els.btnDockMaterias?.addEventListener("click", () => abrirDrawerMovilEnTab("materias"));
+  els.btnDockAjustes?.addEventListener("click", () => abrirDrawerMovilEnTab("ajustes"));
+  els.btnCerrarDrawerMovil?.addEventListener("click", () => {
+    els.panelInspector?.classList.remove("is-open");
+    aplicarEstadoSidebar();
+  });
+
+  const enfocarBusqueda = () => {
+    abrirDrawerMovilEnTab("materias");
     els.filtroTexto?.focus();
   };
 
   // Eventos: recomendaciones y diagnóstico
   els.gridRecomendaciones?.addEventListener("click", (e) => {
+    if (e.target.closest('[data-action="abrir-editor-personalizado"]')) {
+      abrirModalEditor("formulario");
+      return;
+    }
     if (e.target.closest('[data-action="enfocar-busqueda"]')) {
       enfocarBusqueda();
       return;
@@ -3960,6 +4059,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (idxEl?.textContent) {
       mostrarToast(`Vista actualizada: Opción #${idxEl.textContent.trim()}`);
     }
+    desplazarASeccionGrilla();
   });
 
   els.btnVerMasRecs?.addEventListener("click", () => {

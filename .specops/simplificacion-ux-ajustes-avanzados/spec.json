@@ -1,0 +1,56 @@
+{
+  "id": "simplificacion-ux-ajustes-avanzados",
+  "type": "feature",
+  "status": "completed",
+  "depth": "standard",
+  "version": "1.0.0",
+  "created": "2026-12-11T05:21:33Z",
+  "updated": "2026-12-11T05:30:45Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "Osiel Carapia"
+  },
+  "reviewers": [
+    {
+      "name": "Osiel Carapia",
+      "role": "author",
+      "status": "approved"
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": [
+    {
+      "reviewer": "Osiel Carapia",
+      "selfApproval": true,
+      "timestamp": "2026-12-11T05:28:17Z"
+    }
+  ],
+  "requiredApprovals": 1,
+  "specDependencies": [],
+  "relatedSpecs": [
+    "modo-horario-personalizado"
+  ],
+  "evaluation": {
+    "spec": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Criteria Testability": 9,
+        "Criteria Completeness": 9,
+        "Design Coherence": 9,
+        "Task Coverage": 9
+      }
+    },
+    "implementation": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Functional Completeness": 9,
+        "Design Adherence": 9,
+        "Test Coverage & Quality": 9,
+        "Code Quality": 9
+      }
+    }
+  }
+}

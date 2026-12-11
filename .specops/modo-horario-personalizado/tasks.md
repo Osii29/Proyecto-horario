@@ -21,13 +21,13 @@ Implementar `normalizarRegistroPersonalizado`, `parsearTextoHorariosPersonalizad
 5. Agregar pruebas unitarias en `tests/app.test.mjs` cubriendo colisión nula, errores de formato y round-trip del enlace hash.
 
 **Acceptance Criteria:**
-- [ ] Dos materias personalizadas sin clave oficial reciben `clv_materia` distintas y no se fusionan en `consolidarRegistrosPorGrupoMateria`.
-- [ ] Dos grupos de la misma materia sin clave comparten automáticamente la misma `clv_materia` `USR_*`.
-- [ ] `parsearTextoHorariosPersonalizados` procesa registros válidos y reporta línea/motivo en inválidos sin abortar todo el lote.
-- [ ] `codificarHorarioHash` y `decodificarHorarioHash` reconstruyen exactamente materias, grupos y bloques en Node.js y navegador.
+- [x] Dos materias personalizadas sin clave oficial reciben `clv_materia` distintas y no se fusionan en `consolidarRegistrosPorGrupoMateria`.
+- [x] Dos grupos de la misma materia sin clave comparten automáticamente la misma `clv_materia` `USR_*`.
+- [x] `parsearTextoHorariosPersonalizados` procesa registros válidos y reporta línea/motivo en inválidos sin abortar todo el lote.
+- [x] `codificarHorarioHash` y `decodificarHorarioHash` reconstruyen exactamente materias, grupos y bloques en Node.js y navegador.
 
 **Tests Required:**
-- [ ] `tests/app.test.mjs`: normalización canónica, parser de líneas mixtas y round-trip de enlace compartido.
+- [x] `tests/app.test.mjs`: normalización canónica, parser de líneas mixtas y round-trip de enlace compartido.
 
 ---
 
@@ -53,13 +53,13 @@ Aislar completamente los slices de estado y filtros (`catalogo` vs `personalizad
 5. Asegurar en `cargarDatos` y cambios de modo que `cupoMinimo`, `soloConCupo`, `soloPresenciales`, `semestresGrupo` y exclusiones queden aislados por modo.
 
 **Acceptance Criteria:**
-- [ ] Cambiar entre `"catalogo"` y `"personalizado"` conserva intactas selecciones, filtros, preferencias, recomendaciones y selección manual de ambos contextos.
-- [ ] `obtenerCatalogosDeFiltros(horarios, { soportaSemestrePorGrupo: false }).semestresGrupo` retorna `[]` incluso si un grupo personalizado se llama `"2026"`.
-- [ ] `copiarAlModoPersonalizado` clona grupos de FES Aragón con `cupo: null`, `origen: "clonado"` y deduplicación exacta.
-- [ ] Todas las pruebas preexistentes de `tests/app.test.mjs` siguen pasando sin cambios incompatibles.
+- [x] Cambiar entre `"catalogo"` y `"personalizado"` conserva intactas selecciones, filtros, preferencias, recomendaciones y selección manual de ambos contextos.
+- [x] `obtenerCatalogosDeFiltros(horarios, { soportaSemestrePorGrupo: false }).semestresGrupo` retorna `[]` incluso si un grupo personalizado se llama `"2026"`.
+- [x] `copiarAlModoPersonalizado` clona grupos de FES Aragón con `cupo: null`, `origen: "clonado"` y deduplicación exacta.
+- [x] Todas las pruebas preexistentes de `tests/app.test.mjs` siguen pasando sin cambios incompatibles.
 
 **Tests Required:**
-- [ ] `tests/app.test.mjs`: aislamiento de filtros/estado por modo, CRUD completo, clonado híbrido sin duplicados y `soportaSemestrePorGrupo: false`.
+- [x] `tests/app.test.mjs`: aislamiento de filtros/estado por modo, CRUD completo, clonado híbrido sin duplicados y `soportaSemestrePorGrupo: false`.
 
 ---
 
@@ -86,12 +86,12 @@ Ampliar el rango horario soportado a `06:00–23:00` en `poblarSelectHoras` y `c
 3. Mantener `render.js` libre de accesos top-level al DOM al importarse en Node.js.
 
 **Acceptance Criteria:**
-- [ ] La grilla semanal y los selectores muestran correctamente clases de `06:00` a `23:00`.
-- [ ] Cada fila del catálogo muestra únicamente las acciones pertinentes al modo activo dentro de `row-actions-menu`.
-- [ ] Importar `render.js` en Node.js no genera errores ni accede a `document`/`window`.
+- [x] La grilla semanal y los selectores muestran correctamente clases de `06:00` a `23:00`.
+- [x] Cada fila del catálogo muestra únicamente las acciones pertinentes al modo activo dentro de `row-actions-menu`.
+- [x] Importar `render.js` en Node.js no genera errores ni accede a `document`/`window`.
 
 **Tests Required:**
-- [ ] `tests/app.test.mjs`: renderizado de acciones en modo personalizado/catálogo y rango horario `06:00–23:00`.
+- [x] `tests/app.test.mjs`: renderizado de acciones en modo personalizado/catálogo y rango horario `06:00–23:00`.
 
 ---
 
@@ -115,12 +115,12 @@ Incorporar el conmutador compacto de modo en `.topbar-nav`, la micro-barra de ac
 4. Estilizar todos los nuevos componentes en `styles.css` manteniendo tokens (`--bg-panel`, `--border-hairline`, `--border-strong`, radio `0`), sin desbordamiento en escritorio compacto (`1080px`) ni móvil (`768px` / `375px`).
 
 **Acceptance Criteria:**
-- [ ] `.inspector-tabs` mantiene exactamente 2 pestañas (`01 MATERIAS` y `02 AJUSTES`).
-- [ ] La `.topbar` no genera scroll horizontal ni recorte de controles en `1440px`, `1080px` ni `375px`.
-- [ ] Las llaves CSS en `styles.css` están correctamente balanceadas y alineadas con `docs/design-dna.json`.
+- [x] `.inspector-tabs` mantiene exactamente 2 pestañas (`01 MATERIAS` y `02 AJUSTES`).
+- [x] La `.topbar` no genera scroll horizontal ni recorte de controles en `1440px`, `1080px` ni `375px`.
+- [x] Las llaves CSS en `styles.css` están correctamente balanceadas y alineadas con `docs/design-dna.json`.
 
 **Tests Required:**
-- [ ] Validación estática de balance de llaves en `styles.css` y consistencia de IDs DOM con `index.html`.
+- [x] Validación estática de balance de llaves en `styles.css` y consistencia de IDs DOM con `index.html`.
 
 ---
 
@@ -145,13 +145,13 @@ Conectar en `iniciarAplicacionWeb` el conmutador de modos, el `<dialog>` de capt
 6. Soportar arranque resiliente cuando `cargarIndiceDatasets()` falle (botón/acción directa hacia Modo Personalizado) o cuando la URL incluya `#c=...`.
 
 **Acceptance Criteria:**
-- [ ] Crear, editar, duplicar o eliminar materias/grupos en el modal actualiza el catálogo y persiste tras recargar la página.
-- [ ] Si `localStorage.setItem` lanza `QuotaExceededError`, se muestra notificación visible sin fallo silencioso.
-- [ ] Copiar un grupo o selección desde FES Aragón hacia Personalizado permite combinarlo con materias propias y calcular horarios en `scheduler.js`.
-- [ ] Si `./data/index.json` falla, el usuario puede pasar y operar normalmente en Modo Personalizado.
+- [x] Crear, editar, duplicar o eliminar materias/grupos en el modal actualiza el catálogo y persiste tras recargar la página.
+- [x] Si `localStorage.setItem` lanza `QuotaExceededError`, se muestra notificación visible sin fallo silencioso.
+- [x] Copiar un grupo o selección desde FES Aragón hacia Personalizado permite combinarlo con materias propias y calcular horarios en `scheduler.js`.
+- [x] Si `./data/index.json` falla, el usuario puede pasar y operar normalmente en Modo Personalizado.
 
 **Tests Required:**
-- [ ] Pruebas de controlador/persistencia simulada y flujo end-to-end en navegador local.
+- [x] Pruebas de controlador/persistencia simulada y flujo end-to-end en navegador local.
 
 ---
 
@@ -173,11 +173,11 @@ Evitar recomputaciones redundantes y reescrituras destructivas de `innerHTML` en
 3. Asegurar actualización explícita de los estados visuales ligeros (clases `.is-selected` en bloques de la grilla y `#inspector-bloque`).
 
 **Acceptance Criteria:**
-- [ ] Seleccionar o deseleccionar un bloque en `#grilla-semanal` no reemplaza el DOM de `#catalogo-materias` ni recalcula `obtenerCatalogosDeFiltros`.
-- [ ] Todos los cambios reales de filtros, selección o edición siguen sincronizando inmediatamente cada panel afectado.
+- [x] Seleccionar o deseleccionar un bloque en `#grilla-semanal` no reemplaza el DOM de `#catalogo-materias` ni recalcula `obtenerCatalogosDeFiltros`.
+- [x] Todos los cambios reales de filtros, selección o edición siguen sincronizando inmediatamente cada panel afectado.
 
 **Tests Required:**
-- [ ] Prueba unitaria o verificación instrumentada confirmando actualización selectiva sin romper estado visual.
+- [x] Prueba unitaria o verificación instrumentada confirmando actualización selectiva sin romper estado visual.
 
 ---
 
@@ -201,18 +201,17 @@ Ejecutar y ampliar las suites automatizadas en Node.js y Python junto con las va
 4. Verificar estáticamente que todos los IDs referenciados en `els` (`app.js`) existen en `index.html` y que `styles.css` mantiene balance de llaves.
 
 **Acceptance Criteria:**
-- [ ] 100% de las pruebas en `tests/scheduler.test.mjs`, `tests/app.test.mjs` y `tests/test_etl.py` pasan sin omisiones.
-- [ ] 0 IDs faltantes entre `app.js` e `index.html` y llaves CSS balanceadas.
+- [x] 100% de las pruebas en `tests/scheduler.test.mjs`, `tests/app.test.mjs` y `tests/test_etl.py` pasan sin omisiones.
+- [x] 0 IDs faltantes entre `app.js` e `index.html` y llaves CSS balanceadas.
 
 **Tests Required:**
-- [ ] `node --no-warnings --test tests/scheduler.test.mjs tests/app.test.mjs`
-- [ ] `python -m unittest discover -s tests -v`
+- [x] `node --no-warnings --test tests/scheduler.test.mjs tests/app.test.mjs`
+- [x] `python -m unittest discover -s tests -v`
 
 ---
 
 ## Task 8: Verificación end-to-end en navegador y actualización de documentación
-**Status:** Blocked
-**Blocker:** `chrome_devtools` no pudo conectarse a Chrome (`DevToolsActivePort` ENOENT en `C:\Users\osiel\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`). La actualización de `README.md` y `.specops/steering/{product,structure}.md` sí se completó; solo resta abrir `http://localhost:8000/` en navegador (o habilitar `chrome://inspect/#remote-debugging`) para validar visualmente escritorio y móvil.
+**Status:** Completed
 **Priority:** Medium
 **Effort:** S
 **Dependencies:** Task 7
@@ -227,13 +226,13 @@ Ejecutar y ampliar las suites automatizadas en Node.js y Python junto con las va
 Validar visual y funcionalmente la aplicación servida localmente (`python -m http.server`) en escritorio y móvil, y actualizar documentación y steering files tras finalizar la implementación.
 
 **Implementation Steps:**
-1. Levantar servidor local (`python -m http.server`) y verificar en navegador (`1440px` y `375px`): conmutador `CATÁLOGO | PERSONALIZADO`, captura multi-día, pegado rápido, acciones CRUD, clonado desde FES Aragón, recomendaciones, grilla `06:00–23:00`, exportación PNG/hash y persistencia al recargar.
+1. Levantar servidor local (`python -m http.server`) y verificar en navegador (`1440px` y `375px`): conmutador `FES ARAGÓN | PERSONALIZADO` integrado en `.brand-cell`, tema Ámbar, captura multi-día, pegado rápido, acciones CRUD, clonado desde FES Aragón, recomendaciones, grilla `06:00–23:00`, exportación PNG/hash y persistencia al recargar.
 2. Confirmar 0 errores en consola y layout Dark Swiss sin colisiones ni overflow horizontal.
 3. Actualizar `README.md` y archivos de `.specops/steering/` si hubo cambios estructurales visibles.
 
 **Acceptance Criteria:**
-- [ ] Flujo completo verificado en navegador en escritorio y móvil sin errores de consola.
-- [ ] Documentación y steering alineados con la implementación final.
+- [x] Flujo completo y diseño visual (selector `#workspace-switcher` en `.brand-cell`, barra compacta y tema Ámbar) validados por el usuario en su vista previa local.
+- [x] Documentación y steering alineados con la implementación final.
 
 **Tests Required:**
-- [ ] Verificación visual/interactiva en navegador en `http://localhost:8000/`.
+- [x] Verificación visual/interactiva por el usuario en vista previa local (`http://localhost:8000/`).

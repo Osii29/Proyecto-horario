@@ -104,6 +104,16 @@
             </svg>
             <span id="label-toggle-sidebar">OCULTAR</span>
           </button>
+
+          <button
+            id="btn-abrir-ayuda"
+            type="button"
+            class="topbar-tool-btn topbar-help-btn"
+            aria-label="Abrir guía rápida"
+            title="Guía rápida de uso"
+          >
+            ?
+          </button>
         </div>
 
         <nav class="topbar-nav" aria-label="Navegación y contexto activo">
@@ -150,6 +160,17 @@
           class="inspector-panel"
           aria-label="Catálogo de materias y ajustes"
         >
+          <div id="mobile-inspector-bar" class="mobile-inspector-bar">
+            <span id="mobile-inspector-title" class="mono-overline">MATERIAS Y AJUSTES</span>
+            <button
+              id="btn-cerrar-drawer-movil"
+              type="button"
+              class="btn-primary-swiss btn-xs"
+            >
+              Listo · Ver horarios
+            </button>
+          </div>
+
           <!-- Navegación segmentada del panel lateral -->
           <div class="inspector-tabs" role="tablist" aria-label="Secciones del panel lateral" style="--tab-index: 0">
             <button
@@ -181,7 +202,7 @@
           <div id="vista-panel-materias" class="inspector-tabpanel" role="tabpanel">
             <div class="search-block">
               <label for="filtro-texto" class="field-label">
-                BUSCAR ASIGNATURA, CLAVE, DOCENTE O GRUPO
+                BUSCAR MATERIA, DOCENTE O GRUPO
               </label>
               <div class="search-input-wrap">
                 <input
@@ -293,7 +314,7 @@
                 </button>
               </div>
 
-              <div class="card-divider-section">
+              <div id="bloque-modalidad-en-linea" class="card-divider-section">
                 <span class="field-label">MATERIAS EN LÍNEA</span>
                 <div
                   id="pref-modalidad-selector"
@@ -361,40 +382,7 @@
               </div>
             </section>
 
-            <details id="submenu-cupo" class="submenu-card">
-              <summary class="submenu-summary">
-                <span class="submenu-title">Cupo mínimo</span>
-                <span class="submenu-right">
-                  <span id="badge-sub-cupo" class="submenu-badge" hidden>≥ 1</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
-                </span>
-              </summary>
-              <div class="submenu-body">
-                <div class="two-cols align-center">
-                  <label for="filtro-cupo-min" class="field-label">LUGARES MÍNIMOS</label>
-                  <input
-                    id="filtro-cupo-min"
-                    type="number"
-                    min="0"
-                    step="1"
-                    class="input-control input-sm"
-                    placeholder="Sin mín."
-                  />
-                </div>
-                <div id="chips-cupo-min" class="pill-group">
-                  <button type="button" class="pill-btn is-active" data-cupo-min="0">Sin mín.</button>
-                  <button type="button" class="pill-btn" data-cupo-min="1">≥ 1</button>
-                  <button type="button" class="pill-btn" data-cupo-min="5">≥ 5</button>
-                  <button type="button" class="pill-btn" data-cupo-min="10">≥ 10</button>
-                  <button type="button" class="pill-btn" data-cupo-min="20">≥ 20</button>
-                </div>
-                <p class="param-desc">
-                  Solo considera grupos que tengan al menos esta cantidad de lugares disponibles.
-                </p>
-              </div>
-            </details>
-
-            <details id="submenu-cupo" class="submenu-card">
+            <details id="submenu-exclusiones" class="submenu-card">
               <summary class="submenu-summary">
                 <span class="submenu-title">Exclusiones</span>
                 <span class="submenu-right">
@@ -441,110 +429,20 @@
               </div>
             </details>
 
-            <details id="submenu-cupo" class="submenu-card">
-              <summary class="submenu-summary">
-                <span class="submenu-title">Solapamientos</span>
-                <span class="submenu-right">
-                  <span id="badge-sub-solapamiento" class="submenu-badge is-warn" hidden>30m</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
-                </span>
-              </summary>
-              <div class="submenu-body">
-                <label class="checkbox-row checkbox-strong">
-                  <input id="pref-permitir-solapamiento" type="checkbox" />
-                  <span>Permitir solapamientos entre materias</span>
-                </label>
-
-                <div id="controles-tolerancia" class="tolerancia-box" hidden>
-                  <div class="two-cols align-center">
-                    <label for="pref-tolerancia-min" class="field-label">TOLERANCIA MÁX. (MIN)</label>
-                    <input
-                      id="pref-tolerancia-min"
-                      type="number"
-                      min="0"
-                      step="5"
-                      value="30"
-                      class="input-control input-sm"
-                    />
-                  </div>
-                  <div id="chips-tolerancia" class="pill-group">
-                    <button type="button" class="pill-btn" data-tolerancia="15">15m</button>
-                    <button type="button" class="pill-btn is-active" data-tolerancia="30">30m</button>
-                    <button type="button" class="pill-btn" data-tolerancia="60">60m</button>
-                    <button type="button" class="pill-btn" data-tolerancia="90">90m</button>
-                    <button type="button" class="pill-btn" data-tolerancia="sin-limite">Sin límite</button>
-                  </div>
-                  <p class="helper-note">
-                    Admite choques mientras la suma total no supere los minutos elegidos.
-                  </p>
-                </div>
-              </div>
-            </details>
-
-            <details id="submenu-cupo" class="submenu-card">
-              <summary class="submenu-summary">
-                <span class="submenu-title">Ajuste avanzado de pesos</span>
-                <span class="submenu-right">
-                  <span id="badge-sub-pesos" class="submenu-badge" hidden>•</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
-                </span>
-              </summary>
-              <div class="submenu-body">
-                <div class="sliders-stack">
-                  <div class="slider-row">
-                    <label for="peso-dias-libres" class="field-label">
-                      PESO DÍAS LIBRES <span id="val-peso-dias-libres" class="mono-val">20</span>
-                    </label>
-                    <input id="peso-dias-libres" type="range" min="0" max="50" step="1" value="20" />
-                    <p class="param-desc">
-                      Premia cada día completo de lunes a sábado sin ninguna clase (0 desactiva).
-                    </p>
-                  </div>
-                  <div class="slider-row">
-                    <label for="peso-huecos" class="field-label">
-                      PENALIZAR HUECOS <span id="val-peso-huecos" class="mono-val">10</span>
-                    </label>
-                    <input id="peso-huecos" type="range" min="0" max="50" step="1" value="10" />
-                    <p class="param-desc">
-                      Descuenta puntaje por cada hora muerta entre clases del mismo día (0 desactiva).
-                    </p>
-                  </div>
-                  <div class="slider-row">
-                    <label for="peso-rango" class="field-label">
-                      FUERA DE TURNO <span id="val-peso-rango" class="mono-val">10</span>
-                    </label>
-                    <input id="peso-rango" type="range" min="0" max="50" step="1" value="10" />
-                    <p class="param-desc">
-                      Penaliza cada hora de clase fuera de tu turno preferido (0 desactiva).
-                    </p>
-                  </div>
-                  <div class="slider-row">
-                    <label for="peso-concentracion" class="field-label">
-                      CONCENTRACIÓN DIARIA <span id="val-peso-concentracion" class="mono-val">8</span>
-                    </label>
-                    <input id="peso-concentracion" type="range" min="0" max="50" step="1" value="8" />
-                    <p class="param-desc">
-                      Premia días con 3+ materias y penaliza días sueltos con solo 1 o 2 clases (0 desactiva).
-                    </p>
-                  </div>
-                </div>
-
-                <div class="field-group advanced-group">
-                  <label for="pref-max-combinaciones" class="field-label">
-                    LÍMITE DE COMBINACIONES EVALUADAS
-                  </label>
-                  <select id="pref-max-combinaciones" class="select-control">
-                    <option value="5000">5,000 combinaciones</option>
-                    <option value="15000">15,000 combinaciones</option>
-                    <option value="25000" selected>25,000 combinaciones</option>
-                    <option value="50000">50,000 combinaciones</option>
-                  </select>
-                  <p class="param-desc">
-                    Tope de horarios válidos a evaluar; aumentarlo amplía la búsqueda con muchas materias a costa de más tiempo.
-                  </p>
-                </div>
-              </div>
-            </details>
+            <button
+              id="btn-abrir-ajustes-avanzados"
+              type="button"
+              class="advanced-launcher-btn"
+            >
+              <span class="advanced-launcher-text">
+                <span class="advanced-launcher-title">Ajustes avanzados</span>
+                <span class="advanced-launcher-sub">Solapamientos, cupo mínimo y pesos del motor</span>
+              </span>
+              <span class="submenu-right">
+                <span id="badge-ajustes-avanzados" class="submenu-badge" hidden>0</span>
+                <span class="submenu-chevron" aria-hidden="true">›</span>
+              </span>
+            </button>
 
             <div class="panel-bottom-action">
               <button id="btn-limpiar-filtros" type="button" class="btn-outline btn-full" hidden>
@@ -705,6 +603,17 @@
         </main>
       </div>
 
+      <nav id="mobile-dock" class="mobile-dock" aria-label="Accesos rápidos móvil">
+        <button id="btn-dock-materias" type="button" class="mobile-dock-btn">
+          <span>MATERIAS</span>
+          <span id="badge-dock-materias" class="mobile-dock-badge" hidden>0</span>
+        </button>
+        <button id="btn-dock-ajustes" type="button" class="mobile-dock-btn">
+          <span>AJUSTES</span>
+          <span id="badge-dock-ajustes" class="mobile-dock-badge" hidden>0</span>
+        </button>
+      </nav>
+
       <div
         id="toast-region"
         class="toast-region"
@@ -712,6 +621,217 @@
         aria-live="polite"
         aria-atomic="true"
       ></div>
+
+      <!-- Modal de Ajustes Avanzados -->
+      <dialog
+        id="modal-ajustes-avanzados"
+        class="custom-modal is-compact"
+        aria-labelledby="modal-avanzados-titulo"
+      >
+        <div class="custom-modal-shell">
+          <div class="custom-modal-head">
+            <div>
+              <span class="mono-overline">PARÁMETROS OPCIONALES</span>
+              <h2 id="modal-avanzados-titulo" class="custom-modal-title">Ajustes avanzados</h2>
+            </div>
+            <button
+              id="btn-cerrar-modal-avanzados"
+              type="button"
+              class="btn-outline btn-xs"
+              aria-label="Cerrar ajustes avanzados"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="custom-modal-body">
+            <details id="submenu-solapamiento" class="submenu-card" open>
+              <summary class="submenu-summary">
+                <span class="submenu-title">Solapamientos</span>
+                <span class="submenu-right">
+                  <span id="badge-sub-solapamiento" class="submenu-badge is-warn" hidden>30m</span>
+                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                </span>
+              </summary>
+              <div class="submenu-body">
+                <label class="checkbox-row checkbox-strong">
+                  <input id="pref-permitir-solapamiento" type="checkbox" />
+                  <span>Permitir solapamientos entre materias</span>
+                </label>
+
+                <div id="controles-tolerancia" class="tolerancia-box" hidden>
+                  <div class="two-cols align-center">
+                    <label for="pref-tolerancia-min" class="field-label">TOLERANCIA MÁX. (MIN)</label>
+                    <input
+                      id="pref-tolerancia-min"
+                      type="number"
+                      min="0"
+                      step="5"
+                      value="30"
+                      class="input-control input-sm"
+                    />
+                  </div>
+                  <div id="chips-tolerancia" class="pill-group">
+                    <button type="button" class="pill-btn" data-tolerancia="15">15m</button>
+                    <button type="button" class="pill-btn is-active" data-tolerancia="30">30m</button>
+                    <button type="button" class="pill-btn" data-tolerancia="60">60m</button>
+                    <button type="button" class="pill-btn" data-tolerancia="90">90m</button>
+                    <button type="button" class="pill-btn" data-tolerancia="sin-limite">Sin límite</button>
+                  </div>
+                  <p class="helper-note">
+                    Admite choques mientras la suma total no supere los minutos elegidos.
+                  </p>
+                </div>
+              </div>
+            </details>
+
+            <details id="submenu-cupo" class="submenu-card">
+              <summary class="submenu-summary">
+                <span class="submenu-title">Cupo mínimo</span>
+                <span class="submenu-right">
+                  <span id="badge-sub-cupo" class="submenu-badge" hidden>≥ 1</span>
+                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                </span>
+              </summary>
+              <div class="submenu-body">
+                <div class="two-cols align-center">
+                  <label for="filtro-cupo-min" class="field-label">LUGARES MÍNIMOS</label>
+                  <input
+                    id="filtro-cupo-min"
+                    type="number"
+                    min="0"
+                    step="1"
+                    class="input-control input-sm"
+                    placeholder="Sin mín."
+                  />
+                </div>
+                <div id="chips-cupo-min" class="pill-group">
+                  <button type="button" class="pill-btn is-active" data-cupo-min="0">Sin mín.</button>
+                  <button type="button" class="pill-btn" data-cupo-min="1">≥ 1</button>
+                  <button type="button" class="pill-btn" data-cupo-min="5">≥ 5</button>
+                  <button type="button" class="pill-btn" data-cupo-min="10">≥ 10</button>
+                  <button type="button" class="pill-btn" data-cupo-min="20">≥ 20</button>
+                </div>
+                <p class="param-desc">
+                  Solo considera grupos que tengan al menos esta cantidad de lugares disponibles.
+                </p>
+              </div>
+            </details>
+
+            <details id="submenu-pesos" class="submenu-card">
+              <summary class="submenu-summary">
+                <span class="submenu-title">Ajuste avanzado de pesos</span>
+                <span class="submenu-right">
+                  <span id="badge-sub-pesos" class="submenu-badge" hidden>•</span>
+                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                </span>
+              </summary>
+              <div class="submenu-body">
+                <div class="sliders-stack">
+                  <div class="slider-row">
+                    <label for="peso-dias-libres" class="field-label">
+                      PESO DÍAS LIBRES <span id="val-peso-dias-libres" class="mono-val">20</span>
+                    </label>
+                    <input id="peso-dias-libres" type="range" min="0" max="50" step="1" value="20" />
+                    <p class="param-desc">
+                      Premia cada día completo de lunes a sábado sin ninguna clase (0 desactiva).
+                    </p>
+                  </div>
+                  <div class="slider-row">
+                    <label for="peso-huecos" class="field-label">
+                      PENALIZAR HUECOS <span id="val-peso-huecos" class="mono-val">10</span>
+                    </label>
+                    <input id="peso-huecos" type="range" min="0" max="50" step="1" value="10" />
+                    <p class="param-desc">
+                      Descuenta puntaje por cada hora muerta entre clases del mismo día (0 desactiva).
+                    </p>
+                  </div>
+                  <div class="slider-row">
+                    <label for="peso-rango" class="field-label">
+                      FUERA DE TURNO <span id="val-peso-rango" class="mono-val">10</span>
+                    </label>
+                    <input id="peso-rango" type="range" min="0" max="50" step="1" value="10" />
+                    <p class="param-desc">
+                      Penaliza cada hora de clase fuera de tu turno preferido (0 desactiva).
+                    </p>
+                  </div>
+                  <div class="slider-row">
+                    <label for="peso-concentracion" class="field-label">
+                      CONCENTRACIÓN DIARIA <span id="val-peso-concentracion" class="mono-val">8</span>
+                    </label>
+                    <input id="peso-concentracion" type="range" min="0" max="50" step="1" value="8" />
+                    <p class="param-desc">
+                      Premia días con 3+ materias y penaliza días sueltos con solo 1 o 2 clases (0 desactiva).
+                    </p>
+                  </div>
+                </div>
+
+                <div class="field-group advanced-group">
+                  <label for="pref-max-combinaciones" class="field-label">
+                    LÍMITE DE COMBINACIONES EVALUADAS
+                  </label>
+                  <select id="pref-max-combinaciones" class="select-control">
+                    <option value="5000">5,000 combinaciones</option>
+                    <option value="15000">15,000 combinaciones</option>
+                    <option value="25000" selected>25,000 combinaciones</option>
+                    <option value="50000">50,000 combinaciones</option>
+                  </select>
+                  <p class="param-desc">
+                    Tope de horarios válidos a evaluar; aumentarlo amplía la búsqueda con muchas materias a costa de más tiempo.
+                  </p>
+                </div>
+              </div>
+            </details>
+
+            <div class="custom-modal-footer">
+              <button id="btn-aplicar-avanzados" type="button" class="btn-primary-swiss">
+                Listo
+              </button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Modal de Guía Rápida -->
+      <dialog
+        id="modal-ayuda-rapida"
+        class="custom-modal is-compact"
+        aria-labelledby="modal-ayuda-titulo"
+      >
+        <div class="custom-modal-shell">
+          <div class="custom-modal-head">
+            <div>
+              <span class="mono-overline">GUÍA DE USO</span>
+              <h2 id="modal-ayuda-titulo" class="custom-modal-title">Cómo funciona el recomendador</h2>
+            </div>
+            <button
+              id="btn-cerrar-modal-ayuda"
+              type="button"
+              class="btn-outline btn-xs"
+              aria-label="Cerrar guía rápida"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="custom-modal-body">
+            <div class="help-steps-list">
+              <article class="help-step-card">
+                <span class="mono-overline">01 · MATERIAS</span>
+                <p>Selecciona tus asignaturas completas o expande grupos específicos en el panel de materias. En <strong>Modo Personalizado</strong> puedes crear o importar tus propios horarios.</p>
+              </article>
+              <article class="help-step-card">
+                <span class="mono-overline">02 · AJUSTES Y PUNTAJE</span>
+                <p>Elige tu prioridad principal, días y rango horario. Las combinaciones se ordenan automáticamente premiando días libres/concentrados y evitando horas muertas o clases fuera de turno.</p>
+              </article>
+              <article class="help-step-card">
+                <span class="mono-overline">03 · GRILLA Y MODOS</span>
+                <p>Haz clic en cualquier bloque del horario semanal para ver salón y docente, cambia al modo <strong>Manual</strong> para comparar grupos o exporta en PDF / PNG. Desde la esquina superior izquierda alternas entre <strong>FES Aragón</strong> y <strong>Modo Personalizado</strong>.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </dialog>
 
       <!-- Editor modal desacoplado para Modo Personalizado -->
       <dialog

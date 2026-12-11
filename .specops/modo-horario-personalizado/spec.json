@@ -1,11 +1,11 @@
 {
   "id": "modo-horario-personalizado",
   "type": "feature",
-  "status": "implementing",
+  "status": "completed",
   "depth": "standard",
   "version": "1.0.0",
   "created": "2026-12-10T05:50:31Z",
-  "updated": "2026-12-10T05:57:19Z",
+  "updated": "2026-12-11T05:12:12Z",
   "specopsCreatedWith": "1.8.0",
   "specopsUpdatedWith": "1.8.0",
   "author": {
@@ -38,6 +38,16 @@
         "Criteria Completeness": 9,
         "Design Coherence": 9,
         "Task Coverage": 9
+      }
+    },
+    "implementation": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Functional Completeness": 9,
+        "Design Adherence": 9,
+        "Test Coverage & Quality": 9,
+        "Code Quality": 9
       }
     }
   }

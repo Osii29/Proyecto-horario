@@ -878,6 +878,8 @@ export function renderizarRecomendaciones(
     mapaColores: mapaColoresExt = null,
     animarEntrada = false,
     mostrarBadgeLimpio = false,
+    esModoPersonalizado = false,
+    totalCatalogo = 0,
   } = opciones;
 
   if (!resultado) {
@@ -888,35 +890,27 @@ export function renderizarRecomendaciones(
       footerEl.hidden = true;
     }
     contenedor.classList?.remove("is-entering");
+
+    const sinMateriasPropias = esModoPersonalizado && totalCatalogo === 0;
+    const tituloOnboarding = sinMateriasPropias
+      ? "Arma tu horario personalizado"
+      : "Elige tus materias para empezar";
+    const descOnboarding = sinMateriasPropias
+      ? "Agrega tus asignaturas y grupos o copia materias desde FES Aragón para generar combinaciones sin choques."
+      : "Marca las asignaturas que deseas cursar en el panel de materias para calcular combinaciones al instante.";
+
     contenedor.innerHTML = `
-      <div class="empty-onboarding">
-        <div class="onboarding-steps">
-          <div class="onboarding-step">
-            <span class="onboarding-step-num">PASO 01</span>
-            <h3 class="onboarding-step-title">Selecciona tus materias</h3>
-            <p class="onboarding-step-desc">
-              Explora por grupo o asignatura en el panel izquierdo y marca las materias que deseas cursar.
-            </p>
-          </div>
-          <div class="onboarding-step">
-            <span class="onboarding-step-num">PASO 02</span>
-            <h3 class="onboarding-step-title">Ajusta filtros y prioridad</h3>
-            <p class="onboarding-step-desc">
-              Define tu prioridad, días y horario permitido en la pestaña 02 AJUSTES.
-            </p>
-          </div>
-          <div class="onboarding-step">
-            <span class="onboarding-step-num">PASO 03</span>
-            <h3 class="onboarding-step-title">Compara y exporta</h3>
-            <p class="onboarding-step-desc">
-              Alterna entre las combinaciones recomendadas, ajusta manualmente o exporta en PDF / PNG.
-            </p>
-          </div>
+      <div class="empty-onboarding-compact">
+        <div class="empty-onboarding-copy">
+          <h3 class="empty-onboarding-title">${tituloOnboarding}</h3>
+          <p class="empty-onboarding-desc">${descOnboarding}</p>
         </div>
-        <div class="onboarding-cta-row">
-          <button type="button" class="btn-outline btn-xs" data-action="enfocar-busqueda">
-            BUSCAR MATERIAS →
-          </button>
+        <div class="empty-onboarding-actions">
+          ${
+            sinMateriasPropias
+              ? `<button type="button" class="btn-primary-swiss" data-action="abrir-editor-personalizado">+ Agregar materia</button>`
+              : `<button type="button" class="btn-primary-swiss" data-action="enfocar-busqueda">Elegir materias →</button>`
+          }
         </div>
       </div>
     `;
