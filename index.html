@@ -116,7 +116,7 @@
           </button>
         </div>
 
-        <nav class="topbar-nav" aria-label="Navegación y contexto activo">
+        <div class="topbar-nav" role="region" aria-label="Contexto activo">
           <div class="topbar-context-slot">
             <label
               id="career-context-badge"
@@ -145,10 +145,7 @@
               </button>
             </div>
           </div>
-
-          <a href="#seccion-recomendaciones" class="nav-link" data-nav-target="recomendaciones">RECOMENDACIONES</a>
-          <a href="#seccion-grilla" class="nav-link" data-nav-target="grilla">HORARIO</a>
-        </nav>
+        </div>
         <div id="topbar-progress" class="topbar-progress" aria-hidden="true"></div>
       </header>
 
@@ -304,14 +301,6 @@
                   <span class="preset-name">Menos huecos</span>
                   <span class="preset-hint">Evita horas muertas entre asignaturas</span>
                 </button>
-                <button type="button" class="preset-card-btn" data-preset="matutino">
-                  <span class="preset-name">Turno matutino</span>
-                  <span class="preset-hint">Prioriza clases entre 07:00 y 15:00</span>
-                </button>
-                <button type="button" class="preset-card-btn" data-preset="vespertino">
-                  <span class="preset-name">Turno vespertino</span>
-                  <span class="preset-hint">Prioriza clases entre 14:00 y 22:00</span>
-                </button>
               </div>
 
               <div id="bloque-modalidad-en-linea" class="card-divider-section">
@@ -380,6 +369,10 @@
                   <select id="filtro-hora-max" class="select-control"></select>
                 </div>
               </div>
+              <label class="checkbox-row">
+                <input id="filtro-aplicar-horas-en-linea" type="checkbox" />
+                <span>Aplicar también a materias en línea</span>
+              </label>
             </section>
 
             <details id="submenu-exclusiones" class="submenu-card">

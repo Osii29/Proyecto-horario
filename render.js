@@ -9,6 +9,7 @@ import {
   DIAS_SEMANA,
   esBloqueEnLinea,
   esBloqueValido,
+  estaGrupoSeleccionadoParaMateria,
   formatearEtiquetaSemestre,
   minutosAHora,
   obtenerEtiquetaModalidad,
@@ -303,23 +304,6 @@ export function renderizarCatalogoFiltros(contenedores, catalogos, filtros) {
   }
 }
 
-function estaGrupoSeleccionado(estado, claveMateria, grupo) {
-  const clave = String(claveMateria || "").trim();
-  const grp = String(grupo || "").trim();
-  if (!clave || !grp) {
-    return false;
-  }
-  const seleccionadas = estado?.materiasSeleccionadas || [];
-  if (!seleccionadas.includes(clave)) {
-    return false;
-  }
-  const lista = estado?.gruposSeleccionadosPorMateria?.[clave];
-  if (!Array.isArray(lista) || lista.length === 0) {
-    return true;
-  }
-  return lista.includes(grp);
-}
-
 function renderizarAccionesFilaCatalogo(registro, { esModoPersonalizado, permitirCopiar }) {
   const clave = String(registro.clv_materia || "").trim();
   const grupo = String(registro.grupo || "").trim();
@@ -449,7 +433,7 @@ export function renderizarCatalogoMaterias(
         ? `<div class="subject-groups-list ${animarLista ? "is-animating" : ""}">
             ${item.grupos
               .map((g) => {
-                const grupoSel = estaGrupoSeleccionado(estado, item.clave, g.grupo);
+                const grupoSel = estaGrupoSeleccionadoParaMateria(estado, item.clave, g.grupo);
                 const tieneCupoNum = g.cupo !== null && g.cupo !== undefined;
                 const cupoTxt = tieneCupoNum ? `Cupo ${g.cupo}` : "Cupo N/D";
                 const mostrarCupo = !esModoPersonalizado || tieneCupoNum;
@@ -605,7 +589,7 @@ export function renderizarCatalogoPorGrupo(
       const estaExpandido = expandirTodos || gruposExpandidos.has(item.grupo);
       const animarLista = !expandirTodos && estaExpandido && recienExpandido === item.grupo;
       const elegidasCount = item.clavesMaterias.filter((c) =>
-        estaGrupoSeleccionado(estado, c, item.grupo)
+        estaGrupoSeleccionadoParaMateria(estado, c, item.grupo)
       ).length;
       const todasElegidas =
         item.totalMaterias > 0 && elegidasCount === item.totalMaterias;
@@ -622,7 +606,7 @@ export function renderizarCatalogoPorGrupo(
               .map((r) => {
                 const clave = String(r.clv_materia || "").trim();
                 const grupoRegistro = String(r.grupo || item.grupo || "").trim();
-                const estaSeleccionada = estaGrupoSeleccionado(
+                const estaSeleccionada = estaGrupoSeleccionadoParaMateria(
                   estado,
                   clave,
                   grupoRegistro
@@ -1432,6 +1416,50 @@ export function renderizarInspectorBloque(contenedor, registro, colorMateria = "
 /**
  * Exporta el horario activo como imagen PNG de alta resolución mediante Canvas 2D (RF-VIS-03).
  */
+/**
+ * Lee los tokens CSS del tema activo para exportación PNG, con respaldo seguro en Node.
+ */
+export function leerTemaCanvas(doc = typeof document !== "undefined" ? document : null) {
+  const fallback = {
+    bgCanvas: "#121317",
+    bgSurface: "#17181d",
+    bgHeader: "#1d1e22",
+    bgStudioBar: "#2d2d2e",
+    borderHairline: "#26272b",
+    borderStrong: "#3a3b40",
+    textPrimary: "#f6f7f7",
+    textSecondary: "#969697",
+    textMuted: "#86878c",
+    accentTech: "#4f7ec8",
+    accentWarm: "#d4945a",
+    bgOverlap: "#241d19",
+    bgBlock: "#1a1c23",
+  };
+  if (!doc?.documentElement || typeof globalThis.getComputedStyle !== "function") {
+    return fallback;
+  }
+  const styles = globalThis.getComputedStyle(doc.documentElement);
+  const pick = (varName, fb) => {
+    const val = styles.getPropertyValue(varName);
+    return val ? val.trim() || fb : fb;
+  };
+  return {
+    bgCanvas: pick("--bg-base", fallback.bgCanvas),
+    bgSurface: pick("--bg-surface", fallback.bgSurface),
+    bgHeader: pick("--bg-elevated", fallback.bgHeader),
+    bgStudioBar: pick("--bg-studio-bar", fallback.bgStudioBar),
+    borderHairline: pick("--border-hairline", fallback.borderHairline),
+    borderStrong: pick("--border-strong", fallback.borderStrong),
+    textPrimary: pick("--text-primary", fallback.textPrimary),
+    textSecondary: pick("--text-secondary", fallback.textSecondary),
+    textMuted: pick("--text-muted", fallback.textMuted),
+    accentTech: pick("--accent-tech", fallback.accentTech),
+    accentWarm: pick("--semantic-warning", fallback.accentWarm),
+    bgOverlap: fallback.bgOverlap,
+    bgBlock: pick("--bg-surface", fallback.bgBlock),
+  };
+}
+
 export function exportarHorarioPNG(horarioActivo, metadata = null) {
   if (typeof document === "undefined") {
     return false;
@@ -1441,6 +1469,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     return false;
   }
 
+  const tema = leerTemaCanvas(document);
   const scale = 2;
   const width = 1280;
   const { minHora, maxHora } = calcularRangoHoras(registros);
@@ -1462,15 +1491,15 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   }
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = "#121317";
+  ctx.fillStyle = tema.bgCanvas;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = "#2d2d2e";
+  ctx.fillStyle = tema.bgStudioBar;
   ctx.fillRect(0, 0, width, headerH);
-  ctx.strokeStyle = "#3a3b40";
+  ctx.strokeStyle = tema.borderStrong;
   ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 
-  ctx.fillStyle = "#f6f7f7";
+  ctx.fillStyle = tema.textPrimary;
   ctx.font = "bold 20px 'Space Grotesk', system-ui, sans-serif";
   ctx.fillText("HORARIO SEMANAL GENERADO", 24, 32);
 
@@ -1479,7 +1508,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
         metadata.nombre_carrera || ""
       } · ${horarioActivo.puntaje ?? 0} PTS`
     : `${registros.length} materias · ${horarioActivo.puntaje ?? 0} PTS`;
-  ctx.fillStyle = "#969697";
+  ctx.fillStyle = tema.textSecondary;
   ctx.font = "12px 'JetBrains Mono', monospace";
   ctx.fillText(subtitulo, 24, 54);
 
@@ -1487,37 +1516,37 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   const dayW = (width - axisW) / DIAS_SEMANA.length;
   const gridTop = headerH + colHeadH;
 
-  ctx.fillStyle = "#17181d";
+  ctx.fillStyle = tema.bgSurface;
   ctx.fillRect(0, headerH, width, colHeadH);
-  ctx.strokeStyle = "#26272b";
+  ctx.strokeStyle = tema.borderHairline;
   ctx.beginPath();
   ctx.moveTo(0, gridTop);
   ctx.lineTo(width, gridTop);
   ctx.stroke();
 
-  ctx.fillStyle = "#f6f7f7";
+  ctx.fillStyle = tema.textPrimary;
   ctx.font = "bold 12px 'JetBrains Mono', monospace";
   ctx.fillText("HORA", 18, headerH + 21);
 
   DIAS_SEMANA.forEach((dia, idx) => {
     const x = axisW + idx * dayW;
-    ctx.strokeStyle = "#26272b";
+    ctx.strokeStyle = tema.borderHairline;
     ctx.beginPath();
     ctx.moveTo(x, headerH);
     ctx.lineTo(x, gridTop + gridH);
     ctx.stroke();
-    ctx.fillStyle = "#f6f7f7";
+    ctx.fillStyle = tema.textPrimary;
     ctx.fillText(NOMBRES_DIAS[dia], x + 14, headerH + 21);
   });
 
   for (let h = 0; h < totalHoras; h += 1) {
     const y = gridTop + h * pxPorHora;
-    ctx.strokeStyle = "#1d1e22";
+    ctx.strokeStyle = tema.borderHairline;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
     ctx.stroke();
-    ctx.fillStyle = "#86878c";
+    ctx.fillStyle = tema.textMuted;
     ctx.font = "11px 'JetBrains Mono', monospace";
     ctx.fillText(`${String(minHora + h).padStart(2, "0")}:00`, 16, y + 16);
   }
@@ -1545,9 +1574,9 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
       const w = dayW / item.totalCols - 4;
       const x = colX + item.colIndex * (dayW / item.totalCols) + 2;
 
-      ctx.fillStyle = item.enChoque ? "#241d19" : "#1a1c23";
+      ctx.fillStyle = item.enChoque ? tema.bgOverlap : tema.bgBlock;
       ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = item.enChoque ? "#d4945a" : "#3a3b40";
+      ctx.strokeStyle = item.enChoque ? tema.accentWarm : tema.borderStrong;
       ctx.strokeRect(x, y, w, h);
 
       ctx.fillStyle = item.color;
@@ -1558,17 +1587,17 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
       ctx.rect(x + 6, y + 2, w - 10, h - 4);
       ctx.clip();
 
-      ctx.fillStyle = "#969697";
+      ctx.fillStyle = tema.textSecondary;
       ctx.font = "10px 'JetBrains Mono', monospace";
       ctx.fillText(item.hora_texto || "", x + 7, y + 13);
 
-      ctx.fillStyle = "#f6f7f7";
+      ctx.fillStyle = tema.textPrimary;
       ctx.font = "bold 11px 'Space Grotesk', sans-serif";
       ctx.fillText(item.registro.materia || item.registro.clv_materia, x + 7, y + 27);
 
       if (h > 36) {
         const esEnLineaPng = esBloqueEnLinea(item, item.registro);
-        ctx.fillStyle = "#86878c";
+        ctx.fillStyle = tema.textMuted;
         ctx.font = "10px 'JetBrains Mono', monospace";
         ctx.fillText(
           `Gpo ${item.registro.grupo} · ${esEnLineaPng ? "EN LÍNEA" : (item.registro.salon || "S/S")}`,
@@ -1581,7 +1610,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   });
 
   const legendTop = gridTop + gridH + 14;
-  ctx.strokeStyle = "#26272b";
+  ctx.strokeStyle = tema.borderHairline;
   ctx.beginPath();
   ctx.moveTo(0, legendTop - 6);
   ctx.lineTo(width, legendTop - 6);
@@ -1598,11 +1627,11 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y + 4, 4, 30);
 
-    ctx.fillStyle = "#f6f7f7";
+    ctx.fillStyle = tema.textPrimary;
     ctx.font = "bold 12px 'Space Grotesk', sans-serif";
     ctx.fillText(`${reg.clv_materia} · ${reg.materia} (Gpo ${reg.grupo})`, x + 12, y + 17);
 
-    ctx.fillStyle = "#969697";
+    ctx.fillStyle = tema.textSecondary;
     ctx.font = "11px 'JetBrains Mono', monospace";
     ctx.fillText(
       `${reg.profesor || "Sin docente"} · Salón ${reg.salon || "S/S"}`,

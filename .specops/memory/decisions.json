@@ -28,6 +28,13 @@
       "category": "ux-simplification",
       "title": "Separación de ajustes avanzados, drawer overlay móvil y divulgación progresiva",
       "summary": "Solapamientos, cupo mínimo, pesos avanzados y límite pasan a <dialog id='modal-ajustes-avanzados'> preservando IDs internos; <= 1024px usa drawer fixed + #mobile-dock; secciones vacías y modalidad sin oferta se ocultan progresivamente y la ayuda vive en <dialog id='modal-ayuda-rapida'>."
+    },
+    {
+      "specId": "auditoria-pulido-codigo-ux",
+      "date": "2026-12-11T18:34:41Z",
+      "category": "code-hygiene",
+      "title": "Centralización pura en scheduler.js y tokens CSS dual-theme exhaustivos",
+      "summary": "normalizarTexto y estaGrupoSeleccionadoParaMateria pasan a scheduler.js (re-exportados en app.js y consumidos en render.js) eliminando duplicación sin romper API ni fronteras; styles.css y exportarHorarioPNG consumen variables dual-theme (Azul/Ámbar) sin hex fríos residuales y la vista móvil usa únicamente #mobile-dock."
     }
   ]
 }

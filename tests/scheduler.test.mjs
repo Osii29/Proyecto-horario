@@ -884,7 +884,7 @@ test("preferirEnLinea modifica efectivamente las recomendaciones en datasets rea
   const { consolidarRegistrosPorGrupoMateria } = await import("../app.js");
 
   for (const [ruta, claves, opcionesBase] of [
-    [rutaCivil, ["0205", "0219", "1024", "1091"], PRESETS_PREFERENCIAS.matutino],
+    [rutaCivil, ["0205", "0219", "1024", "1091", "0208"], PRESETS_PREFERENCIAS.matutino],
     [rutaCom, ["1119", "1132", "1133", "1319"], {}],
     [rutaComp, ["1417", "1503", "1705"], PRESETS_PREFERENCIAS.vespertino],
   ]) {
@@ -1089,4 +1089,77 @@ test("detecta clases en línea por salón VIRTUAL aunque tipo_clase sea PRESENCI
     "La mejor recomendación debe incluir al menos un grupo VIRTUAL"
   );
   assert.equal(top.metricas.clasesPorDia.SA, 0);
+});
+
+test("materias en línea quedan exentas de rango horario y sábados priorizan cercanía al rango", () => {
+  // 1) Bloques en línea fuera del rango 14:00-21:00 deben aportar 0 minutosFueraRango
+  const enLineaMat = {
+    ...crearRegistro({
+      clv: "OL1",
+      grupo: "G1",
+      bloques: [["LU", 420, 540]], // 07:00-09:00
+    }),
+    tipo_clase: "A DISTANCIA",
+  };
+  const enLineaVirtual = {
+    ...crearRegistro({
+      clv: "OL2",
+      grupo: "G2",
+      bloques: [["MA", 420, 540]],
+    }),
+    tipo_clase: "PRESENCIAL",
+    salon: "VIRTUAL",
+  };
+  const metOnline = calcularMetricasHorario([enLineaMat, enLineaVirtual], {
+    horaIdealInicioMin: 840, // 14:00
+    horaIdealFinMin: 1260, // 21:00
+    horaFiltroInicioMin: 840,
+    horaFiltroFinMin: 1260,
+  });
+  assert.equal(metOnline.minutosFueraRango, 0);
+
+  // Si aplicarHorasEnLinea está activo, sí suman los minutos fuera de rango (2h + 2h = 240 min)
+  const metOnlineConRestriccion = calcularMetricasHorario([enLineaMat, enLineaVirtual], {
+    horaIdealInicioMin: 840,
+    horaIdealFinMin: 1260,
+    horaFiltroInicioMin: 840,
+    horaFiltroFinMin: 1260,
+    aplicarHorasEnLinea: true,
+  });
+  assert.equal(metOnlineConRestriccion.minutosFueraRango, 240);
+
+  // 2) En sábado presencial con rango 14:00-21:00, mientras más cerca esté el bloque mejor puntaje
+  const entradaSabado = [
+    {
+      clave: "SAB",
+      opciones: [
+        crearRegistro({ clv: "SAB", grupo: "07_09", bloques: [["SA", 420, 540]] }),
+        crearRegistro({ clv: "SAB", grupo: "10_12", bloques: [["SA", 600, 720]] }),
+        crearRegistro({ clv: "SAB", grupo: "12_14", bloques: [["SA", 720, 840]] }),
+        crearRegistro({ clv: "SAB", grupo: "14_16", bloques: [["SA", 840, 960]] }),
+      ],
+    },
+  ];
+  const opcionesSab = {
+    horaIdealInicioMin: 420,
+    horaIdealFinMin: 1320,
+    horaFiltroInicioMin: 840, // 14:00
+    horaFiltroFinMin: 1260, // 21:00
+    pesos: { diasLibres: 20, huecos: 10, rangoHorario: 10, concentracionDiaria: 8, solapamiento: 2 },
+  };
+  const resTodos = generarRecomendaciones(entradaSabado, opcionesSab);
+  assert.deepEqual(
+    resTodos.recomendaciones.map((r) => r.registros[0].grupo),
+    ["14_16", "12_14", "10_12", "07_09"]
+  );
+  assert.equal(resTodos.recomendaciones[0].metricas.minutosFueraRango, 0);
+  assert.ok(
+    resTodos.recomendaciones[1].puntaje > resTodos.recomendaciones[2].puntaje &&
+      resTodos.recomendaciones[2].puntaje > resTodos.recomendaciones[3].puntaje
+  );
+
+  // Exactitud Branch-and-Bound con limiteResultados=1
+  const top1 = generarRecomendaciones(entradaSabado, { ...opcionesSab, limiteResultados: 1 });
+  assert.equal(top1.recomendaciones[0].id, resTodos.recomendaciones[0].id);
+  assert.equal(top1.recomendaciones[0].puntaje, resTodos.recomendaciones[0].puntaje);
 });

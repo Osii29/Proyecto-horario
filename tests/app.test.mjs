@@ -29,6 +29,7 @@ import {
   calcularCarrilesSolapados,
   calcularRangoHoras,
   escapeHtml,
+  leerTemaCanvas,
   renderizarCatalogoMaterias,
   renderizarCatalogoPorGrupo,
   renderizarGrillaSemanal,
@@ -1144,4 +1145,186 @@ test("renderizarRecomendaciones muestra onboarding compacto y contextual según 
     totalCatalogo: 3,
   });
   assert.match(contCustomPoblado.innerHTML, /data-action="enfocar-busqueda"/);
+});
+
+test("auditoría estática: IDs únicos, topbar depurada y temas parametrizados en CSS/HTML/JS", () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, "index.html"), "utf-8");
+  const css = fs.readFileSync(path.join(ROOT_DIR, "styles.css"), "utf-8");
+  const appSrc = fs.readFileSync(path.join(ROOT_DIR, "app.js"), "utf-8");
+
+  const htmlIds = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+  const counts = new Map();
+  for (const id of htmlIds) counts.set(id, (counts.get(id) || 0) + 1);
+  const duplicates = [...counts.entries()].filter(([, n]) => n > 1);
+  assert.deepEqual(duplicates, [], "No debe haber IDs duplicados en index.html");
+
+  const appIds = [...new Set([...appSrc.matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]))];
+  const missingDomIds = appIds.filter((id) => !counts.has(id));
+  assert.deepEqual(missingDomIds, [], "Todos los IDs consultados en app.js deben existir en index.html");
+
+  assert.equal(/class="nav-link"/.test(html), false);
+  assert.equal(/data-nav-target=/.test(html), false);
+
+  const openBraces = (css.match(/\{/g) || []).length;
+  const closeBraces = (css.match(/\}/g) || []).length;
+  assert.equal(openBraces, closeBraces, "Las llaves de styles.css deben estar balanceadas");
+
+  const lines = css.split(/\r?\n/);
+  let depth = 0;
+  let inTheme = false;
+  let prevSelector = "";
+  const hardcodedBlue = [];
+  lines.forEach((raw, idx) => {
+    const t = raw.trim();
+    if (depth === 0 && (t.startsWith(":root") || t.startsWith("[data-mode="))) inTheme = true;
+    if (t.endsWith("{")) prevSelector = t;
+    if (
+      !inTheme &&
+      !prevSelector.includes(".workspace-dot.is-fes") &&
+      /(?:79,\s*126,\s*200|#4f7ec8|#9ec0f5|#b4cdf6|#161924|#171b27|#181c28)/i.test(raw)
+    ) {
+      hardcodedBlue.push(`L${idx + 1}: ${t}`);
+    }
+    for (const ch of raw) {
+      if (ch === "{") depth += 1;
+      else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) inTheme = false;
+      }
+    }
+  });
+  assert.deepEqual(hardcodedBlue, [], "No debe haber colores azules fijos fuera de tokens de tema");
+});
+
+test("leerTemaCanvas lee variables del tema Ámbar con respaldo seguro para Node", () => {
+  const fallback = leerTemaCanvas(null);
+  assert.equal(fallback.bgCanvas, "#121317");
+  assert.equal(fallback.accentTech, "#4f7ec8");
+
+  const origGetComputedStyle = globalThis.getComputedStyle;
+  try {
+    const vars = {
+      "--bg-base": "#141210",
+      "--bg-surface": "#1d1915",
+      "--accent-tech": "#c88a55",
+      "--semantic-warning": "#d4945a",
+    };
+    globalThis.getComputedStyle = () => ({
+      getPropertyValue: (name) => vars[name] || "",
+    });
+    const temaAmbar = leerTemaCanvas({ documentElement: {} });
+    assert.equal(temaAmbar.bgCanvas, "#141210");
+    assert.equal(temaAmbar.bgBlock, "#1d1915");
+    assert.equal(temaAmbar.accentTech, "#c88a55");
+  } finally {
+    if (origGetComputedStyle === undefined) {
+      delete globalThis.getComputedStyle;
+    } else {
+      globalThis.getComputedStyle = origGetComputedStyle;
+    }
+  }
+});
+
+test("filtrarHorarios y controlador eximen en línea del rango horario y priorizan cercanía en sábado", () => {
+  const muestra = [
+    {
+      id: "PRE_MANANA",
+      clv_materia: "M1",
+      grupo: "G_PRE_7",
+      materia: "CALCULO",
+      profesor: "P1",
+      salon: "A101",
+      cupo: 20,
+      tipo_clase: "PRESENCIAL",
+      bloques: [{ dia: "LU", hora_texto: "07:00-09:00", inicio_min: 420, fin_min: 540 }],
+    },
+    {
+      id: "PRE_TARDE",
+      clv_materia: "M1",
+      grupo: "G_PRE_15",
+      materia: "CALCULO",
+      profesor: "P2",
+      salon: "A102",
+      cupo: 20,
+      tipo_clase: "PRESENCIAL",
+      bloques: [{ dia: "LU", hora_texto: "15:00-17:00", inicio_min: 900, fin_min: 1020 }],
+    },
+    {
+      id: "ONL_MANANA",
+      clv_materia: "M2",
+      grupo: "G_ONL_7",
+      materia: "ETICA",
+      profesor: "P3",
+      salon: "VIRTUAL",
+      cupo: 30,
+      tipo_clase: "A DISTANCIA",
+      bloques: [{ dia: "MA", hora_texto: "07:00-09:00", inicio_min: 420, fin_min: 540 }],
+    },
+    {
+      id: "SAB_LEJANO",
+      clv_materia: "M3",
+      grupo: "G_SAB_07",
+      materia: "TALLER",
+      profesor: "P4",
+      salon: "A201",
+      cupo: 15,
+      tipo_clase: "PRESENCIAL",
+      bloques: [{ dia: "SA", hora_texto: "07:00-09:00", inicio_min: 420, fin_min: 540 }],
+    },
+    {
+      id: "SAB_CERCANO",
+      clv_materia: "M3",
+      grupo: "G_SAB_12",
+      materia: "TALLER",
+      profesor: "P5",
+      salon: "A202",
+      cupo: 15,
+      tipo_clase: "PRESENCIAL",
+      bloques: [{ dia: "SA", hora_texto: "12:00-14:00", inicio_min: 720, fin_min: 840 }],
+    },
+  ];
+
+  // Con rango 14:00-21:00 se filtra presencial L-V de la mañana, pero se conservan en línea y sábados
+  const filtrados = filtrarHorarios(muestra, {
+    horaMinInicio: 840,
+    horaMaxFin: 1260,
+  });
+  assert.deepEqual(
+    filtrados.map((r) => r.id),
+    ["PRE_TARDE", "ONL_MANANA", "SAB_LEJANO", "SAB_CERCANO"]
+  );
+
+  // Si aplicarHorasEnLinea está marcado, el rango 14:00-21:00 también descarta ONL_MANANA (con sábado aún flexible)
+  const filtradosIncluyendoEnLinea = filtrarHorarios(muestra, {
+    horaMinInicio: 840,
+    horaMaxFin: 1260,
+    aplicarHorasEnLinea: true,
+  });
+  assert.deepEqual(
+    filtradosIncluyendoEnLinea.map((r) => r.id),
+    ["PRE_TARDE", "SAB_LEJANO", "SAB_CERCANO"]
+  );
+
+  // Si el usuario desmarca explícitamente SA en días permitidos, los sábados sí se ocultan
+  const sinSabado = filtrarHorarios(muestra, {
+    diasActivos: ["LU", "MA", "MI", "JU", "VI"],
+    horaMinInicio: 840,
+    horaMaxFin: 1260,
+  });
+  assert.deepEqual(
+    sinSabado.map((r) => r.id),
+    ["PRE_TARDE", "ONL_MANANA"]
+  );
+
+  // Controlador con filtro 14:00-21:00 conserva M1+M2+M3 y ordena primero SAB_CERCANO sobre SAB_LEJANO
+  const ctrl = crearControladorHorarios({
+    metadata: { carrera: "12", semestre: "35" },
+    horarios: muestra,
+  });
+  ctrl.actualizarFiltros({ horaMinInicio: 840, horaMaxFin: 1260 });
+  ctrl.seleccionarMaterias(["M1", "M2", "M3"]);
+  const res = ctrl.generarHorariosRecomendados();
+  assert.equal(res.recomendaciones.length, 2);
+  assert.equal(res.recomendaciones[0].registros[2].id, "SAB_CERCANO");
+  assert.equal(res.recomendaciones[1].registros[2].id, "SAB_LEJANO");
 });

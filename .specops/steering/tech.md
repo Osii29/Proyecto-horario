@@ -15,6 +15,6 @@ inclusion: always
 - **Runtimes verificados:** Node.js `v24.21.0`, Python `3.14.5`.
 
 ## Quality & Testing
-- **Pruebas JavaScript:** `node --no-warnings --test tests/scheduler.test.mjs tests/app.test.mjs` (`node:test` + `node:assert/strict`, 36 pruebas cubriendo motor, Branch-and-Bound, controlador, filtros y renderizado).
+- **Pruebas JavaScript:** `node --no-warnings --test tests/scheduler.test.mjs tests/app.test.mjs` (`node:test` + `node:assert/strict`, 45 pruebas cubriendo motor, Branch-and-Bound, controlador, filtros, renderizado e invariantes estáticos DOM/CSS).
 - **Pruebas Python ETL:** `python -m unittest discover -s tests -v` (10 pruebas cubriendo `conexion.py`, `build_data.py` y validación de esquema sobre `data/`).
-- **Validaciones estáticas:** Verificación de IDs DOM (`app.js` vs `index.html`) y balance de llaves en `styles.css`.
+- **Validaciones estáticas:** Verificación automatizada de IDs DOM (`app.js` vs `index.html`), 0 colores azules hardcodeados fuera de tema en `styles.css`, 0 clases CSS huérfanas y balance de llaves CSS.

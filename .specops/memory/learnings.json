@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "learnings": [
+    {
+      "id": "L-modo-horario-personalizado-1",
+      "specId": "modo-horario-personalizado",
+      "category": "design",
+      "severity": "medium",
+      "description": "Al introducir el tema Ámbar ([data-mode='personalizado']), 20 colores azules/fondos fríos y la paleta fija de exportarHorarioPNG permanecieron hardcodeados.",
+      "resolution": "Reemplazados por tokens semánticos dependientes del tema (--accent-tech-soft/border/text/glow, --bg-selected*, --topbar-scrolled-bg) y leerTemaCanvas() en render.js.",
+      "preventionRule": "Todo componente o exportador gráfico nuevo debe consumir únicamente variables CSS del tema activo y verificarse automáticamente en tests.",
+      "affectedFiles": ["styles.css", "render.js"],
+      "reconsiderWhen": ["If CSS bundling or theme engine changes"],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-11T18:23:05Z",
+      "resolvedAt": "2026-12-11T18:33:47Z"
+    },
+    {
+      "id": "L-simplificacion-ux-ajustes-avanzados-1",
+      "specId": "simplificacion-ux-ajustes-avanzados",
+      "category": "ux",
+      "severity": "medium",
+      "description": "Cambios rápidos de UX dejaron clases CSS huérfanas (.empty-onboarding, .onboarding-steps*), controles redundantes en móvil (#btn-toggle-sidebar + #mobile-dock) y enlaces obsoletos en topbar.",
+      "resolution": "Purgadas las clases/variables CSS sin uso, retirados los enlaces de topbar y ocultado #btn-toggle-sidebar en <= 1024px en auditoria-pulido-codigo-ux.",
+      "preventionRule": "Al reemplazar o simplificar patrones de UI, ejecutar inmediatamente verificación de clases CSS huérfanas, claves els.* sin usar y controles duplicados por breakpoint.",
+      "affectedFiles": ["index.html", "styles.css", "app.js"],
+      "reconsiderWhen": ["If build tooling adds CSS tree-shaking"],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-11T18:23:05Z",
+      "resolvedAt": "2026-12-11T18:33:47Z"
+    }
+  ]
+}

@@ -15,4 +15,4 @@ Estudiantes de FES Aragón que planean su inscripción semestral por carrera, se
 - Separación limpia entre **Modo Catálogo (FES Aragón)** y **Modo Personalizado** con slices aislados de filtros/preferencias y puente unidireccional (`Copiar a personalizado`).
 - Motor puro (`scheduler.js`) con backtracking y poda exacta Branch-and-Bound, tolerancia configurable de traslapes en minutos, métrica de concentración diaria y diagnóstico automático de conflictos.
 - Soporte para materias en línea, híbridas y salones `VIRTUAL`, rango horario ampliado `06:00–23:00`, selección granular por grupo específico dentro de cada materia y comparador manual.
-- Interfaz Dark Swiss Architectural Studio (`index.html`, `styles.css`, `render.js`) con grilla semanal interactiva, inspector de bloques, modal `<dialog>` desacoplado de captura rápida y exportación limpia a PDF/PNG.
+- Interfaz Dark Swiss Architectural Studio dual-theme (`index.html`, `styles.css`, `render.js`) con grilla semanal interactiva, inspector de bloques, dock móvil único en `<= 1024px`, modal `<dialog>` desacoplado de captura rápida y exportación limpia a PDF/PNG consciente del tema activo.

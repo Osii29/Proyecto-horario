@@ -10,13 +10,13 @@ inclusion: always
 - `data/`: Catálogo `index.json` y archivos JSON normalizados por carrera (`sem_35_carr_*.json`).
 - `docs/`: Especificación visual `design-dna.json` alineada con `styles.css`.
 - `tests/`: Suites automatizadas de Node.js (`scheduler.test.mjs`, `app.test.mjs`) y Python (`test_etl.py`).
-- `.specops/`: Configuración y artefactos de SpecOps (`steering/`, `memory/`, `index.json` y futuras carpetas `<spec-name>/`).
+- `.specops/`: Configuración y artefactos de SpecOps (`steering/`, `memory/`, `runs/`, `index.json` y carpetas `<spec-name>/`).
 
 ## Key Files
-- `scheduler.js`: Motor puro de horarios, choques, métricas, concentración diaria, puntaje, Branch-and-Bound y diagnóstico.
-- `app.js`: Slices aislados (`catalogo` | `personalizado`), normalizador canónico, parser rápido, codec `#c=`, persistencia `localStorage`, carga de datasets, filtros multiparámetro, dirty flags de vista y enlaces al DOM.
-- `render.js`: Renderizado HTML del catálogo (acciones por modo), chips, tarjetas de recomendación, grilla semanal (`06:00–23:00`), carriles solapados y exportación PNG.
-- `index.html` y `styles.css`: Estructura y diseño Dark Swiss Architectural Studio con conmutador de modos, drawer móvil superpuesto, dock inferior y modales `<dialog>` (editor personalizado, ajustes avanzados y guía rápida).
+- `scheduler.js`: Motor puro de horarios, choques, métricas, concentración diaria, puntaje, Branch-and-Bound, diagnóstico y utilidades puras compartidas (`normalizarTexto`, `estaGrupoSeleccionadoParaMateria`).
+- `app.js`: Slices aislados (`catalogo` | `personalizado`), normalizador canónico, parser rápido, codec `#c=`, persistencia `localStorage` centralizada, carga de datasets, filtros multiparámetro, dirty flags de vista y eventos UI (con re-exports retrocompatibles).
+- `render.js`: Renderizado HTML del catálogo (acciones por modo), chips, tarjetas de recomendación, grilla semanal (`06:00–23:00`), carriles solapados y exportación PNG consciente del tema.
+- `index.html` y `styles.css`: Estructura y diseño Dark Swiss Architectural Studio dual-theme (Azul/Ámbar) con barra superior depurada, conmutador de modos, drawer móvil superpuesto accionado por `#mobile-dock` y modales `<dialog>` (editor personalizado, ajustes avanzados y guía rápida).
 - `etl/conexion.py` y `etl/build_data.py`: Extracción y normalización desde `queysA.php`.
 
 ## Module Boundaries

@@ -16,7 +16,7 @@
       },
       "secondary": {
         "hex": "#4f7ec8",
-        "role": "Acento técnico azul frío heredado del riel derecho de telemetría para indicadores de progreso y foco."
+        "role": "Acento técnico azul frío en Catálogo Oficial FES Aragón (y su equivalente Ámbar #c88a55 en [data-mode='personalizado']) para telemetría, barras de progreso e insignias activas."
       },
       "accent": {
         "hex": "#9c6f52",
@@ -175,9 +175,9 @@
       "section_rhythm": "Secciones divididas por barras horizontales de 1px con encabezados bicolumna (índice mono a la izquierda y display a la derecha)."
     },
     "layout": {
-      "grid_system": "CSS Grid arquitectónico de tres zonas: inspector izquierdo (380px), área de trabajo principal fluida y riel técnico derecho (52px).",
+      "grid_system": "CSS Grid arquitectónico de dos zonas colapsables en escritorio (panel inspector izquierdo de 396px y área de trabajo fluida) que en móvil/tableta (<= 1024px) convierte el panel en drawer superpuesto accionado exclusivamente desde la barra inferior fija (#mobile-dock).",
       "max_content_width": "1680px",
-      "columns": 3,
+      "columns": 2,
       "gutter": "1px",
       "breakpoints": {
         "mobile": "680px",
@@ -368,10 +368,10 @@
         "speed_curve": "none"
       },
       "scroll_triggered_animations": {
-        "enabled": true,
-        "trigger_points": "Secciones 02 y 03 observadas por IntersectionObserver",
-        "animation_type": "counter",
-        "scrub_behavior": "triggered"
+        "enabled": false,
+        "trigger_points": "none",
+        "animation_type": "none",
+        "scrub_behavior": "none"
       },
       "scroll_morphing": {
         "enabled": false,
@@ -447,6 +447,6 @@
         "filter_effects": "none"
       }
     },
-    "composite_notes": "En la captura de referencia, los tonos cálidos #9c6f52, #7c7c6f y #ae866d provienen del cuadro ilustrativo incrustado dentro de la ventana de Photocraft, mientras que el marco del sitio es monocromático (#121317 / #f6f7f7 / #2d2d2e) con líneas capilares 1px y un acento técnico azul (#4f7ec8 / #354c78) en el riel derecho. Esta aplicación reproduce fielmente el marco oscuro arquitectónico y usa los tonos cálidos solo en alertas de traslape."
+    "composite_notes": "En la captura de referencia, los tonos cálidos #9c6f52, #7c7c6f y #ae866d provienen del cuadro ilustrativo incrustado dentro de la ventana de Photocraft, mientras que el marco del sitio es monocromático (#121317 / #f6f7f7 / #2d2d2e) con líneas capilares 1px y un acento técnico azul (#4f7ec8). Esta aplicación reproduce el marco oscuro arquitectónico en modo Catálogo (azul técnico) y cambia limpiamente todos los tokens derivados al tema Ámbar (#c88a55) en Modo Personalizado, reservando las alertas de traslape para --semantic-warning."
   }
 }

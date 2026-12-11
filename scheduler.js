@@ -91,6 +91,42 @@ function redondear2(valor) {
 }
 
 /**
+ * Normaliza una cadena eliminando acentos/diacríticos, pasando a minúsculas y colapsando espacios.
+ */
+export function normalizarTexto(texto) {
+  if (texto === null || texto === undefined) {
+    return "";
+  }
+  return String(texto)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+/**
+ * Indica si un grupo específico está habilitado para una materia seleccionada.
+ * Si la materia no tiene lista de grupos específica, todos sus grupos participan.
+ */
+export function estaGrupoSeleccionadoParaMateria(estado, claveMateria, grupo) {
+  const clave = String(claveMateria || "").trim();
+  const grp = String(grupo || "").trim();
+  if (!clave || !grp) {
+    return false;
+  }
+  const seleccionadas = estado?.materiasSeleccionadas || [];
+  if (!seleccionadas.includes(clave)) {
+    return false;
+  }
+  const lista = estado?.gruposSeleccionadosPorMateria?.[clave];
+  if (!Array.isArray(lista) || lista.length === 0) {
+    return true;
+  }
+  return lista.includes(grp);
+}
+
+/**
  * Convierte una hora "HH:MM" (o número finito de minutos) a minutos desde las 00:00.
  * Acepta hasta "24:00" (1440) para filtros o límites finales del día.
  */
@@ -324,6 +360,62 @@ function normalizarRangoIdeal(opciones = {}) {
   };
 }
 
+function normalizarRangoSabado(opciones = {}, rangoIdeal = normalizarRangoIdeal(opciones)) {
+  const filtroInicio =
+    opciones.horaFiltroInicioMin !== null && opciones.horaFiltroInicioMin !== undefined
+      ? horaAMinutos(opciones.horaFiltroInicioMin)
+      : null;
+  const filtroFin =
+    opciones.horaFiltroFinMin !== null && opciones.horaFiltroFinMin !== undefined
+      ? horaAMinutos(opciones.horaFiltroFinMin)
+      : null;
+  if (filtroInicio === null && filtroFin === null) {
+    return rangoIdeal;
+  }
+  let inicio = filtroInicio !== null ? filtroInicio : rangoIdeal.horaIdealInicioMin;
+  let fin = filtroFin !== null ? filtroFin : rangoIdeal.horaIdealFinMin;
+  if (inicio > fin) {
+    [inicio, fin] = [fin, inicio];
+  }
+  return { horaIdealInicioMin: inicio, horaIdealFinMin: fin };
+}
+
+function calcularMinutosFueraRangoBloque(
+  bloque,
+  registro,
+  rangoIdeal,
+  rangoSabado,
+  aplicarHorasEnLinea = false
+) {
+  if (esBloqueEnLinea(bloque, registro) && !aplicarHorasEnLinea) {
+    return 0;
+  }
+  const duracion = bloque.fin_min - bloque.inicio_min;
+  if (bloque.dia === "SA") {
+    const { horaIdealInicioMin, horaIdealFinMin } = rangoSabado;
+    const dentro = Math.max(
+      0,
+      Math.min(bloque.fin_min, horaIdealFinMin) -
+        Math.max(bloque.inicio_min, horaIdealInicioMin)
+    );
+    const fuera = duracion - dentro;
+    let distanciaBorde = 0;
+    if (bloque.fin_min < horaIdealInicioMin) {
+      distanciaBorde = horaIdealInicioMin - bloque.fin_min;
+    } else if (bloque.inicio_min > horaIdealFinMin) {
+      distanciaBorde = bloque.inicio_min - horaIdealFinMin;
+    }
+    return fuera + distanciaBorde * 0.5;
+  }
+  const { horaIdealInicioMin, horaIdealFinMin } = rangoIdeal;
+  const dentro = Math.max(
+    0,
+    Math.min(bloque.fin_min, horaIdealFinMin) -
+      Math.max(bloque.inicio_min, horaIdealInicioMin)
+  );
+  return duracion - dentro;
+}
+
 function calcularHuecosDia(bloquesDia) {
   if (!bloquesDia || bloquesDia.length < 2) {
     return 0;
@@ -400,12 +492,7 @@ export function calcularIndiceConcentracion(conteosPorDia = []) {
 }
 
 function normalizarModalidadTexto(valor) {
-  return String(valor || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .trim()
-    .replace(/\s+/g, " ");
+  return normalizarTexto(valor).toUpperCase();
 }
 
 const SALONES_EN_LINEA = new Set([
@@ -519,7 +606,9 @@ export function obtenerEtiquetaModalidad(registro) {
  */
 export function calcularMetricasHorario(registros = [], opciones = {}) {
   const lista = Array.isArray(registros) ? registros : [];
-  const { horaIdealInicioMin, horaIdealFinMin } = normalizarRangoIdeal(opciones);
+  const rangoIdeal = normalizarRangoIdeal(opciones);
+  const rangoSabado = normalizarRangoSabado(opciones, rangoIdeal);
+  const aplicarHorasEnLinea = Boolean(opciones.aplicarHorasEnLinea);
   const diasConsiderados =
     Array.isArray(opciones.diasConsiderados) && opciones.diasConsiderados.length > 0
       ? opciones.diasConsiderados.filter((d) => SET_DIAS_SEMANA.has(d))
@@ -561,12 +650,13 @@ export function calcularMetricasHorario(registros = [], opciones = {}) {
         horaUltimaClaseMin = bloque.fin_min;
       }
 
-      const dentroRango = Math.max(
-        0,
-        Math.min(bloque.fin_min, horaIdealFinMin) -
-          Math.max(bloque.inicio_min, horaIdealInicioMin)
+      minutosFueraRango += calcularMinutosFueraRangoBloque(
+        bloque,
+        registro,
+        rangoIdeal,
+        rangoSabado,
+        aplicarHorasEnLinea
       );
-      minutosFueraRango += duracion - dentroRango;
     }
 
     for (const diaReg of diasRegistro) {
@@ -638,7 +728,7 @@ export function calcularMetricasHorario(registros = [], opciones = {}) {
     promedioClasesPorDiaActivo,
     indiceConcentracion,
     totalHuecosMin,
-    minutosFueraRango,
+    minutosFueraRango: redondear2(minutosFueraRango),
     totalMinutosClase,
     horaPrimeraClaseMin,
     horaUltimaClaseMin,
@@ -1109,7 +1199,9 @@ export function generarRecomendaciones(
   };
   const preferirEnLinea = opciones.preferenciaModalidad === "preferirEnLinea";
   const pesoModalidad = preferirEnLinea ? pesos.modalidadEnLinea : 0;
-  const { horaIdealInicioMin, horaIdealFinMin } = normalizarRangoIdeal(opciones);
+  const rangoIdeal = normalizarRangoIdeal(opciones);
+  const rangoSabado = normalizarRangoSabado(opciones, rangoIdeal);
+  const aplicarHorasEnLinea = Boolean(opciones.aplicarHorasEnLinea);
   const diasConsiderados =
     Array.isArray(opciones.diasConsiderados) && opciones.diasConsiderados.length > 0
       ? opciones.diasConsiderados.filter((d) => SET_DIAS_SEMANA.has(d))
@@ -1166,13 +1258,13 @@ export function generarRecomendaciones(
             diasMask |= 1 << idxDia;
           }
         }
-        const dur = b.fin_min - b.inicio_min;
-        const dentro = Math.max(
-          0,
-          Math.min(b.fin_min, horaIdealFinMin) -
-            Math.max(b.inicio_min, horaIdealInicioMin)
+        fueraRangoMin += calcularMinutosFueraRangoBloque(
+          b,
+          registro,
+          rangoIdeal,
+          rangoSabado,
+          aplicarHorasEnLinea
         );
-        fueraRangoMin += dur - dentro;
       }
 
       let huecosPropiosMin = 0;
@@ -1316,7 +1408,7 @@ export function generarRecomendaciones(
         diasLibres,
         indiceConcentracion,
         totalHuecosMin,
-        minutosFueraRango: fueraRangoAcum,
+        minutosFueraRango: redondear2(fueraRangoAcum),
         totalMinutosSolapamiento: solapamientoAcumulado,
         puntajeEnLineaRaw: redondear2(enLineaAcum),
       };
@@ -1474,8 +1566,11 @@ export function generarRecomendaciones(
   const recomendaciones = topResultados.map(({ _firma, registros }) => {
     const analisis = detectarSolapamientosHorario(registros);
     const metricas = calcularMetricasHorario(registros, {
-      horaIdealInicioMin,
-      horaIdealFinMin,
+      horaIdealInicioMin: rangoIdeal.horaIdealInicioMin,
+      horaIdealFinMin: rangoIdeal.horaIdealFinMin,
+      horaFiltroInicioMin: opciones.horaFiltroInicioMin,
+      horaFiltroFinMin: opciones.horaFiltroFinMin,
+      aplicarHorasEnLinea,
       diasConsiderados,
       resumenSolapamientos: analisis,
     });

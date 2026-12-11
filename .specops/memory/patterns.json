@@ -1,5 +1,57 @@
 {
   "version": 1,
-  "decisionCategories": [],
-  "fileOverlaps": []
+  "decisionCategories": [
+    {
+      "category": "data-contract",
+      "count": 1,
+      "specs": ["modo-horario-personalizado"]
+    },
+    {
+      "category": "state-management",
+      "count": 1,
+      "specs": ["modo-horario-personalizado"]
+    },
+    {
+      "category": "ui-architecture",
+      "count": 1,
+      "specs": ["modo-horario-personalizado"]
+    },
+    {
+      "category": "ux-simplification",
+      "count": 1,
+      "specs": ["simplificacion-ux-ajustes-avanzados"]
+    },
+    {
+      "category": "code-hygiene",
+      "count": 1,
+      "specs": ["auditoria-pulido-codigo-ux"]
+    }
+  ],
+  "fileOverlaps": [
+    {
+      "file": "app.js",
+      "specs": ["modo-horario-personalizado", "simplificacion-ux-ajustes-avanzados", "auditoria-pulido-codigo-ux"]
+    },
+    {
+      "file": "styles.css",
+      "specs": ["modo-horario-personalizado", "simplificacion-ux-ajustes-avanzados", "auditoria-pulido-codigo-ux"]
+    },
+    {
+      "file": "index.html",
+      "specs": ["modo-horario-personalizado", "simplificacion-ux-ajustes-avanzados", "auditoria-pulido-codigo-ux"]
+    },
+    {
+      "file": "render.js",
+      "specs": ["modo-horario-personalizado", "simplificacion-ux-ajustes-avanzados", "auditoria-pulido-codigo-ux"]
+    },
+    {
+      "file": "scheduler.js",
+      "specs": ["modo-horario-personalizado", "auditoria-pulido-codigo-ux"]
+    },
+    {
+      "file": "tests/app.test.mjs",
+      "specs": ["modo-horario-personalizado", "simplificacion-ux-ajustes-avanzados", "auditoria-pulido-codigo-ux"]
+    }
+  ],
+  "learningPatterns": []
 }

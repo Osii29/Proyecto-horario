@@ -1,0 +1,66 @@
+{
+  "id": "auditoria-pulido-codigo-ux",
+  "type": "refactor",
+  "status": "completed",
+  "depth": "standard",
+  "version": "1.0.0",
+  "created": "2026-12-11T18:23:05Z",
+  "updated": "2026-12-11T18:34:41Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "Osiel Carapia"
+  },
+  "reviewers": [
+    {
+      "name": "Osiel Carapia",
+      "role": "author",
+      "status": "approved"
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": [
+    {
+      "reviewer": "Osiel Carapia",
+      "selfApproval": true,
+      "timestamp": "2026-12-11T18:30:02Z"
+    }
+  ],
+  "requiredApprovals": 1,
+  "specDependencies": [],
+  "relatedSpecs": [
+    "modo-horario-personalizado",
+    "simplificacion-ux-ajustes-avanzados"
+  ],
+  "evaluation": {
+    "spec": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Criteria Testability": 9,
+        "Criteria Completeness": 9,
+        "Design Coherence": 9,
+        "Task Coverage": 9
+      }
+    },
+    "implementation": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Behavior Preservation": 9,
+        "Structural Clarity": 9,
+        "Test Coverage & Quality": 9,
+        "Code Quality": 9
+      }
+    }
+  },
+  "metrics": {
+    "tasksTotal": 6,
+    "tasksCompleted": 6,
+    "acceptanceCriteriaTotal": 7,
+    "acceptanceCriteriaVerified": 7,
+    "filesModified": 14,
+    "insertions": 428,
+    "deletions": 456
+  }
+}

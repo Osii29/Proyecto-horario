@@ -3,8 +3,8 @@ name: "Repo Map"
 description: "Machine-generated structural map of the codebase"
 inclusion: always
 _generated: true
-_generatedAt: "2026-12-10T04:28:11Z"
-_sourceHash: "8f47b26886dd98f2b3672559712438326f95d43edcacef5650a6e2b599e7a392"
+_generatedAt: "2026-12-11T18:33:47Z"
+_sourceHash: "c748a56192d76256796e8177441e81506f8fabbe3be12b367c5508777252d708"
 ---
 
 ## Project Structure Map
@@ -37,16 +37,28 @@ proyecto-horario/
 - `.specops.json`
 - `README.md`
 - `app.js`
-  - `export { formatearEtiquetaSemestre, obtenerSemestreDeGrupo };`
-  - `export const FILTROS_POR_DEFECTO = Object.freeze(`
-  - `export const PREFERENCIAS_POR_DEFECTO = Object.freeze(`
-  - `export function normalizarTexto(texto)`
+  - `export { estaGrupoSeleccionadoParaMateria, formatearEtiquetaSemestre, normalizarTexto, obtenerSemestreDeGrupo };`
+  - `export const FILTROS_POR_DEFECTO`
+  - `export const PREFERENCIAS_POR_DEFECTO`
+  - `export function generarClaveMateriaPersonalizada(nombreMateria)`
+  - `export function normalizarRegistroPersonalizado(entrada = {}, opciones = {})`
+  - `export function parsearTextoHorariosPersonalizados(texto = "")`
+  - `export function exportarCatalogoPersonalizadoJSON(horarios = [], metadata = {})`
+  - `export function importarCatalogoPersonalizadoJSON(payload)`
+  - `export async function codificarHorarioHash(registros = [])`
+  - `export async function decodificarHorarioHash(hashTexto = "")`
   - `export function consolidarRegistrosPorGrupoMateria(horarios = [])`
   - `export function extraerRegistrosDeDataset(payload)`
   - `export async function cargarDataset(url, fetchImpl = globalThis.fetch)`
-  - `export function crearEstadoInicial()`
-  - `export function estaGrupoSeleccionadoParaMateria(estado, claveMateria, grupo)`
+  - `export function crearMetadataPersonalizada(nombrePlan, totalRegistros)`
+  - `export function crearEstadoInicial(opciones = {})`
   - `export function filtrarHorarios(horarios = [], filtros = {})`
+  - `export function agruparPorMateria(horarios = [])`
+  - `export function agruparPorGrupo(horarios = [])`
+  - `export function obtenerCatalogosDeFiltros(horarios = [], opciones = {})`
+  - `export function crearControladorHorarios(configInicial = {})`
+  - `export async function cargarIndiceDatasets(...)`
+  - `export async function iniciarAplicacionWeb(doc = globalThis.document)`
 - `index.html`
 - `render.js`
   - `export function escapeHtml(valor)`
@@ -54,15 +66,26 @@ proyecto-horario/
   - `export function construirMapaColoresMaterias(claves = [])`
   - `export function renderizarSkeletonCatalogo(contenedor, filas = 6)`
   - `export function calcularCarrilesSolapados(bloquesDia = [])`
-  - `export function renderizarSelectDatasets(`
-  - `export function renderizarSelectSemestres(`
+  - `export function renderizarSelectDatasets(...)`
+  - `export function renderizarSelectSemestres(...)`
   - `export function renderizarCatalogoFiltros(contenedores, catalogos, filtros)`
-  - `export function renderizarCatalogoMaterias(`
-  - `export function renderizarCatalogoPorGrupo(`
+  - `export function renderizarCatalogoMaterias(...)`
+  - `export function renderizarCatalogoPorGrupo(...)`
+  - `export function renderizarMateriasSeleccionadas(...)`
+  - `export function renderizarDiagnostico(contenedor, diagnostico)`
+  - `export function renderizarRecomendaciones(...)`
+  - `export function renderizarComparadorManual(...)`
+  - `export function calcularRangoHoras(registros = [])`
+  - `export function renderizarGrillaSemanal(...)`
+  - `export function renderizarInspectorBloque(...)`
+  - `export function leerTemaCanvas(doc)`
+  - `export function exportarHorarioPNG(horarioActivo, metadata = null)`
 - `scheduler.js`
   - `export const DIAS_SEMANA = Object.freeze(["LU", "MA", "MI", "JU", "VI", "SA"]);`
-  - `export const PESOS_POR_DEFECTO = Object.freeze(`
-  - `export const PRESETS_PREFERENCIAS = Object.freeze(`
+  - `export const PESOS_POR_DEFECTO`
+  - `export const PRESETS_PREFERENCIAS`
+  - `export function normalizarTexto(texto)`
+  - `export function estaGrupoSeleccionadoParaMateria(estado, claveMateria, grupo)`
   - `export function horaAMinutos(valor)`
   - `export function minutosAHora(minutos)`
   - `export function obtenerSemestreDeGrupo(grupo)`
@@ -70,59 +93,30 @@ proyecto-horario/
   - `export function esBloqueValido(bloque)`
   - `export function calcularSolapamientoBloques(bloqueA, bloqueB)`
   - `export function hayColisionBloques(bloqueA, bloqueB)`
+  - `export function detectarSolapamientosEntreRegistros(regA, regB)`
+  - `export function detectarSolapamientosHorario(registros = [])`
+  - `export function calcularIndiceConcentracion(conteosPorDia = [])`
+  - `export function obtenerPesoEnLineaRegistro(registro)`
+  - `export function esBloqueEnLinea(bloque, registro = null)`
+  - `export function obtenerEtiquetaModalidad(registro)`
+  - `export function calcularMetricasHorario(registros = [], opciones = {})`
+  - `export function calcularPuntaje(...)`
+  - `export function compararRecomendaciones(a, b)`
+  - `export function diagnosticarConflictos(materiasSeleccionadas = [], opciones = {})`
+  - `export function generarRecomendaciones(...)`
 - `styles.css`
 
 #### data/ (15 files)
+- `index.json`, `sem_35_carr_2.json` .. `sem_35_carr_16.json`
 
-- `index.json`
-- `sem_35_carr_10.json`
-- `sem_35_carr_11.json`
-- `sem_35_carr_12.json`
-- `sem_35_carr_13.json`
-- `sem_35_carr_14.json`
-- `sem_35_carr_16.json`
-- `sem_35_carr_2.json`
-- `sem_35_carr_3.json`
-- `sem_35_carr_4.json`
-- `sem_35_carr_5.json`
-- `sem_35_carr_6.json`
-- `sem_35_carr_7.json`
-- `sem_35_carr_8.json`
-- `sem_35_carr_9.json`
-
-#### docs/ (1 files)
-
+#### docs/ (1 file)
 - `design-dna.json`
 
 #### etl/ (2 files)
-
 - `build_data.py`
-  - `def construir_clave_exacta(registro)`
-  - `def asignar_ids_y_deduplicar(registros, incidencias)`
-  - `def descubrir_objetivos_ultimo_semestre(session, timeout, reintentos, filtro_carreras)`
-  - `def extraer_objetivo(sem, carr, session, pausa, timeout, reintentos, etiqueta_semestre, nombre_carrera)`
-  - `def guardar_json(ruta, contenido)`
-  - `def limpiar_datasets_antiguos(dir_salida, semestre_activo)`
-  - `def _clave_orden_dataset(item)`
-  - `def actualizar_indice(dir_salida, semestre_activo)`
-  - `def parsear_objetivos_cli(valores)`
-  - `def _cargar_existente_valido(ruta, sem, carr)`
 - `conexion.py`
-  - `def _registrar_incidencia(incidencias, tipo, contexto, detalle)`
-  - `def _corregir_mojibake_fragmentos(texto)`
-  - `def limpiar_texto(valor)`
-  - `def normalizar_tipo_clase(valor, contexto, incidencias)`
-  - `def parsear_cupo(valor, contexto, incidencias)`
-  - `def hora_a_minutos(hhmm)`
-  - `def parsear_bloques(dia_codigo, raw_dia, contexto, incidencias)`
-  - `def formatear_horario(datos, sem, carr, incidencias)`
-  - `def _consultar_json(payload, session, timeout, reintentos)`
-  - `def _clave_orden_numerico(valor)`
 
 #### tests/ (3 files)
-
 - `app.test.mjs`
 - `scheduler.test.mjs`
 - `test_etl.py`
-  - `class TestConexionETL`
-  - `class TestBuildDataETL`
