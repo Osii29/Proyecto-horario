@@ -13,8 +13,8 @@
     },
     {
       "category": "ui-architecture",
-      "count": 1,
-      "specs": ["modo-horario-personalizado"]
+      "count": 2,
+      "specs": ["modo-horario-personalizado", "rediseno-interfaz-v2"]
     },
     {
       "category": "ux-simplification",

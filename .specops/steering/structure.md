@@ -16,7 +16,7 @@ inclusion: always
 - `scheduler.js`: Motor puro de horarios, choques, métricas, concentración diaria, puntaje, Branch-and-Bound, diagnóstico y utilidades puras compartidas (`normalizarTexto`, `estaGrupoSeleccionadoParaMateria`).
 - `app.js`: Slices aislados (`catalogo` | `personalizado`), normalizador canónico, parser rápido, codec `#c=`, persistencia `localStorage` centralizada, carga de datasets, filtros multiparámetro, dirty flags de vista y eventos UI (con re-exports retrocompatibles).
 - `render.js`: Renderizado HTML del catálogo (acciones por modo), chips, tarjetas de recomendación, grilla semanal (`06:00–23:00`), carriles solapados y exportación PNG consciente del tema.
-- `index.html` y `styles.css`: Estructura y diseño Dark Swiss Architectural Studio dual-theme (Azul/Ámbar) con barra superior depurada, conmutador de modos, drawer móvil superpuesto accionado por `#mobile-dock` y modales `<dialog>` (editor personalizado, ajustes avanzados y guía rápida).
+- `index.html` y `styles.css`: Estructura y diseño **Graphite Schedule-First v2** (Azul cobalto `#5B8DEF` / Ámbar `#D9944A`, radios anidados `16/12/8/6px`, escala `4px`, WCAG 2.2 AA) con barra superior silenciosa (`56px`), panel lateral (`320px`, drawer móvil con `#mobile-dock` en `<= 1024px`) y modales `<dialog>`.
 - `etl/conexion.py` y `etl/build_data.py`: Extracción y normalización desde `queysA.php`.
 
 ## Module Boundaries

@@ -15,7 +15,7 @@
       "Keep render.js free of top-level DOM/window access on module import",
       "Write unit tests with node:test for JS modules and unittest for Python ETL scripts",
       "Maintain exact Branch-and-Bound admissibility against exhaustive evaluation across presets",
-      "Preserve Dark Swiss Architectural Studio design tokens aligned with docs/design-dna.json and styles.css",
+      "Preserve Graphite Schedule-First v2 design tokens aligned with docs/design-dna.json and styles.css",
       "Write user-facing UI labels, diagnostics, and documentation in Spanish",
       "Handle network, JSON, and irregular schedule block errors explicitly with clear diagnostics"
     ],

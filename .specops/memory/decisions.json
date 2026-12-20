@@ -35,6 +35,13 @@
       "category": "code-hygiene",
       "title": "Centralización pura en scheduler.js y tokens CSS dual-theme exhaustivos",
       "summary": "normalizarTexto y estaGrupoSeleccionadoParaMateria pasan a scheduler.js (re-exportados en app.js y consumidos en render.js) eliminando duplicación sin romper API ni fronteras; styles.css y exportarHorarioPNG consumen variables dual-theme (Azul/Ámbar) sin hex fríos residuales y la vista móvil usa únicamente #mobile-dock."
+    },
+    {
+      "specId": "rediseno-interfaz-v2",
+      "date": "2026-12-19T23:56:18Z",
+      "category": "ui-architecture",
+      "title": "Reescritura total a Graphite Schedule-First v2 sin herencia Dark Swiss",
+      "summary": "Reemplazo completo de styles.css e index.html sobre rampa Graphite neutra (#0F0F10-#232325), Instrument Sans + IBM Plex Mono, radios anidados 16/12/8/6px, carril horizontal con mini-indicador de 6 barras (L M M J V S), grilla semanal siempre visible y WCAG 2.2 AA (restringiendo #85858B fuera de #232325 y señalizando choques con patrón rayado + icono + texto)."
     }
   ]
 }

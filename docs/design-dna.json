@@ -1,452 +1,121 @@
 {
   "meta": {
-    "name": "Dark Swiss Architectural Studio",
-    "description": "Sistema visual oscuro arquitectónico inspirado en la referencia Photocraft / Craft Apps: retícula de líneas capilares 1px, bloques monolíticos de alto contraste monocromático, tipografía técnica monoespaciada en mayúsculas y ventana de estudio profesional para edición horaria.",
-    "source_references": [
-      "media_1795489330306_10bfeb98.jpg"
-    ],
-    "created_at": "2026-11-23T21:05:00-06:00"
+    "name": "Graphite Schedule-First v2",
+    "version": "2.0.0",
+    "description": "Sistema visual oscuro neutro en rampa Graphite diseñado desde cero para la planeación semanal de horarios en FES Aragón y Modo personalizado. Prioriza el lienzo de horario semanal, un carril horizontal con mini-indicador de 6 barras (L M M J V S), radios anidados sobre escala de 4px y cumplimiento estricto WCAG 2.2 AA.",
+    "created_at": "2026-12-19T23:48:35Z"
   },
   "design_system": {
     "color": {
-      "palette_type": "monochromatic",
-      "primary": {
-        "hex": "#f6f7f7",
-        "role": "Alto contraste monocromático para texto principal, insignia invertida de contexto activo y bloque CTA principal."
+      "palette_type": "neutral-graphite-single-accent",
+      "theme_mode": "dark-only",
+      "surfaces": {
+        "panel": "#0F0F10",
+        "canvas": "#141415",
+        "card": "#19191B",
+        "control": "#232325",
+        "control_hover": "#2B2B2E"
       },
-      "secondary": {
-        "hex": "#4f7ec8",
-        "role": "Acento técnico azul frío en Catálogo Oficial FES Aragón (y su equivalente Ámbar #c88a55 en [data-mode='personalizado']) para telemetría, barras de progreso e insignias activas."
+      "borders": {
+        "hairline": "rgba(237, 237, 237, 0.08)",
+        "strong": "rgba(237, 237, 237, 0.16)",
+        "control": "rgba(237, 237, 237, 0.22)"
       },
-      "accent": {
-        "hex": "#9c6f52",
-        "role": "Acento cálido medido en la referencia, reservado con moderación para advertencias de solapamiento y señales de atención."
+      "text": {
+        "primary": "#EDEDED",
+        "secondary": "#A1A1A6",
+        "muted": "#85858B",
+        "muted_usage_rule": "Usar únicamente sobre #0F0F10, #141415 o #19191B para preservar contraste >= 4.5:1."
       },
-      "neutral": {
-        "scale": [
-          "#f6f7f7",
-          "#969697",
-          "#86878c",
-          "#555556",
-          "#3a3b40",
-          "#2d2d2e",
-          "#26272b",
-          "#1e1f21",
-          "#17181d",
-          "#121317",
-          "#0b0c0f"
-        ],
-        "usage": "El extremo claro (#f6f7f7 y #969697) actúa como texto principal y secundario sobre lienzos oscuros (#121317 y #0b0c0f), manteniendo contraste >= 4.5:1."
+      "primary_button": {
+        "background": "#EDEDED",
+        "hover": "#FFFFFF",
+        "text": "#0F0F10"
+      },
+      "accents_by_mode": {
+        "catalogo": {
+          "accent": "#5B8DEF",
+          "accent_text": "#8CB2F8",
+          "accent_soft": "rgba(91, 141, 239, 0.14)",
+          "accent_border": "rgba(91, 141, 239, 0.44)"
+        },
+        "personalizado": {
+          "accent": "#D9944A",
+          "accent_text": "#E9B477",
+          "accent_soft": "rgba(217, 148, 74, 0.14)",
+          "accent_border": "rgba(217, 148, 74, 0.46)"
+        }
       },
       "semantic": {
-        "success": "#5fa87e",
-        "warning": "#d4945a",
-        "error": "#d66565",
-        "info": "#4f7ec8"
+        "positive": "#4CC38A",
+        "warning": "#E09F52",
+        "danger": "#EB676C",
+        "overlap_bg": "#261E16"
       },
-      "surface": {
-        "background": "#121317",
-        "card": "#17181d",
-        "elevated": "#2d2d2e"
-      },
-      "contrast_strategy": "Alto contraste monocromático (#f6f7f7 sobre #121317) con separación estructural por líneas capilares 1px (#26272b) en lugar de sombras difusas.",
-      "measurement": {
-        "k": 8,
-        "sampling": {
-          "method": "deterministic_stratified",
-          "max_pixels": 160000,
-          "sampled_pixels": 160000
-        }
-      },
-      "measured_palette": [
-        {
-          "hex": "#121317",
-          "coverage": 0.6717,
-          "role": "background"
-        },
-        {
-          "hex": "#2d2d2e",
-          "coverage": 0.1575,
-          "role": "unassigned"
-        },
-        {
-          "hex": "#9c6f52",
-          "coverage": 0.0483,
-          "role": "accent"
-        },
-        {
-          "hex": "#7c7c6f",
-          "coverage": 0.0463,
-          "role": "unassigned"
-        },
-        {
-          "hex": "#ae866d",
-          "coverage": 0.0331,
-          "role": "unassigned"
-        },
-        {
-          "hex": "#555556",
-          "coverage": 0.0173,
-          "role": "unassigned"
-        },
-        {
-          "hex": "#f6f7f7",
-          "coverage": 0.0142,
-          "role": "text"
-        },
-        {
-          "hex": "#969697",
-          "coverage": 0.0116,
-          "role": "unassigned"
-        }
+      "track_palette": [
+        "#5B8DEF",
+        "#4CC38A",
+        "#D9944A",
+        "#9B87F5",
+        "#4BB5B5",
+        "#E07A9A",
+        "#C9B458",
+        "#94A3B8"
       ]
     },
     "typography": {
-      "type_scale": {
-        "display": {
-          "size": "2rem",
-          "weight": "700",
-          "line_height": "1.05",
-          "tracking": "-0.02em"
-        },
-        "heading_1": {
-          "size": "1.5rem",
-          "weight": "600",
-          "line_height": "1.15",
-          "tracking": "-0.015em"
-        },
-        "heading_2": {
-          "size": "1.125rem",
-          "weight": "600",
-          "line_height": "1.25",
-          "tracking": "-0.01em"
-        },
-        "heading_3": {
-          "size": "0.95rem",
-          "weight": "600",
-          "line_height": "1.3",
-          "tracking": "0"
-        },
-        "body": {
-          "size": "0.875rem",
-          "weight": "400",
-          "line_height": "1.55",
-          "tracking": "0"
-        },
-        "body_small": {
-          "size": "0.8125rem",
-          "weight": "400",
-          "line_height": "1.45",
-          "tracking": "0.01em"
-        },
-        "caption": {
-          "size": "0.75rem",
-          "weight": "500",
-          "line_height": "1.35",
-          "tracking": "0.04em"
-        },
-        "overline": {
-          "size": "0.6875rem",
-          "weight": "500",
-          "line_height": "1.2",
-          "tracking": "0.14em"
-        }
-      },
       "font_families": {
-        "heading": "'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-        "body": "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-        "mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        "sans": "'Instrument Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        "mono": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
       },
-      "font_style_notes": "Títulos geométricos limpios combinados con etiquetas técnicas monoespaciadas en mayúsculas y espaciado amplio."
+      "weights": [400, 500, 600],
+      "casing": "sentence case estricto (sin text-transform: uppercase)",
+      "mono_usage": "Exclusivo para horas, claves/grupos y puntajes con font-variant-numeric: tabular-nums"
     },
     "spacing": {
       "base_unit": "4px",
-      "scale": [
-        "4px",
-        "8px",
-        "12px",
-        "16px",
-        "20px",
-        "24px",
-        "32px",
-        "48px"
-      ],
-      "content_density": "comfortable",
-      "section_rhythm": "Secciones divididas por barras horizontales de 1px con encabezados bicolumna (índice mono a la izquierda y display a la derecha)."
+      "scale": ["4px", "8px", "12px", "16px", "20px", "24px", "32px", "48px", "56px"]
     },
     "layout": {
-      "grid_system": "CSS Grid arquitectónico de dos zonas colapsables en escritorio (panel inspector izquierdo de 396px y área de trabajo fluida) que en móvil/tableta (<= 1024px) convierte el panel en drawer superpuesto accionado exclusivamente desde la barra inferior fija (#mobile-dock).",
-      "max_content_width": "1680px",
-      "columns": 2,
-      "gutter": "1px",
-      "breakpoints": {
-        "mobile": "680px",
-        "tablet": "1024px",
-        "desktop": "1280px"
-      },
-      "alignment_tendency": "strict grid"
+      "architecture": "Schedule-First",
+      "topbar_height": "56px",
+      "sidebar_width": "320px",
+      "max_content_width": "1520px",
+      "mobile_breakpoint": "1024px",
+      "mobile_navigation": "#mobile-dock único en <= 1024px con drawer superpuesto",
+      "recommendations_pattern": "Carril horizontal desplazable (.rec-rail) con mini-indicador de 6 barras (L M M J V S) justo encima de la grilla semanal siempre visible"
     },
     "shape": {
-      "border_radius": {
-        "small": "0px",
-        "medium": "2px",
-        "large": "2px",
-        "pill": "2px"
-      },
-      "border_usage": "subtle 1px",
-      "divider_style": "Líneas capilares rectas de 1px (#26272b) sin bordes redondeados suaves."
-    },
-    "elevation": {
-      "shadow_style": "none",
-      "levels": {
-        "low": "none",
-        "medium": "0 0 0 1px #26272b",
-        "high": "0 12px 32px rgba(0, 0, 0, 0.55)"
-      },
-      "depth_cues": "color intensity"
+      "nested_radii": {
+        "panel_modal": "16px",
+        "card_schedule": "12px",
+        "control": "8px",
+        "chip": "6px"
+      }
     },
     "iconography": {
-      "style": "Geométrica lineal 1.5px",
-      "stroke_weight": "1.5px",
-      "size_scale": "14px / 16px / 20px",
-      "preferred_set": "SVG inline minimalista"
+      "style": "Lineal estilo Lucide, trazo 1.5px, fill none",
+      "sizes": ["12px", "14px", "16px", "18px", "24px"]
     },
     "motion": {
-      "easing": "cubic-bezier(0.2, 0, 0, 1)",
-      "duration_scale": {
-        "micro": "120ms",
-        "normal": "180ms",
-        "macro": "260ms"
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "durations": {
+        "fast": "140ms",
+        "med": "200ms",
+        "slow": "320ms"
       },
-      "entrance_pattern": "Transición sutil de opacidad sin rebotes",
-      "exit_pattern": "Desvanecimiento rápido 120ms",
-      "philosophy": "minimal functional"
+      "reduced_motion": "@media (prefers-reduced-motion: reduce)"
     },
-    "components": {
-      "button_style": "Bloques rectangulares nítidos: CTA principal sólido en #f6f7f7 con texto #09090b; secundarios fantasma con borde 1px #3a3b40.",
-      "input_style": "Campos oscuros #0b0c0f con borde 1px #26272b, foco blanco #f6f7f7 y etiqueta superior monoespaciada.",
-      "card_style": "Celdas de retícula 1px sin sombra con índice numérico superior derecho (01, 02, 03...) y cambio de fondo al pasar el cursor.",
-      "navigation_pattern": "Barra superior fija de 52px dividida en celdas con insignia invertida blanca para el contexto activo.",
-      "modal_style": "Diálogo nativo centrado de borde recto 1px sobre fondo #121317 con respaldo oscuro.",
-      "list_style": "Filas separadas por líneas 1px con estados activos marcados en borde izquierdo.",
-      "component_notes": "La grilla horaria adopta el marco de ventana de aplicación de estudio (#2d2d2e barra superior, #17181d lienzo interior)."
+    "accessibility": {
+      "standard": "WCAG 2.2 AA",
+      "contrast_text": ">= 4.5:1",
+      "contrast_ui": ">= 3:1",
+      "focus_visible": "outline: 2px solid var(--focus-ring); outline-offset: 2px",
+      "skip_link": ".skip-link -> #contenido-principal",
+      "live_regions": "aria-live polite/assertive y role=alert",
+      "overlap_indicator": "Patrón rayado diagonal + borde discontinuo + icono SVG + texto explícito 'Choque' + aria-label",
+      "touch_targets_mobile": ">= 44px en <= 1024px",
+      "forced_colors": "@media (forced-colors: active)"
     }
-  },
-  "design_style": {
-    "aesthetic": {
-      "mood": [
-        "preciso",
-        "técnico",
-        "editorial",
-        "profesional",
-        "sobrio"
-      ],
-      "visual_metaphor": "Estación de trabajo creativa y plano arquitectónico suizo en modo oscuro.",
-      "era_influence": "Tipografía suiza contemporánea mezclada con software creativo profesional (2025-2026).",
-      "genre": "creative developer tool",
-      "personality_traits": [
-        "metódico",
-        "directo",
-        "confiable",
-        "preciso"
-      ],
-      "adjectives": [
-        "geométrico",
-        "monocromático",
-        "modular",
-        "nítido"
-      ]
-    },
-    "visual_language": {
-      "complexity": "moderate",
-      "ornamentation": "subtle accents",
-      "whitespace_usage": "Respiración controlada dentro de celdas estrictas divididas por retícula visible.",
-      "visual_weight_distribution": "Peso concentrado en la grilla de estudio y el botón blanco superior derecho; controles ordenados en columna izquierda.",
-      "focal_strategy": "distributed interest",
-      "contrast_level": "high",
-      "texture_usage": "Superficies mates planas sin ruido ni degradados llamativos."
-    },
-    "composition": {
-      "hierarchy_method": "typographic hierarchy",
-      "balance_type": "asymmetric",
-      "flow_direction": "left-to-right",
-      "grouping_strategy": "División mediante celdas de borde 1px e índices numéricos 01/02/03.",
-      "negative_space_role": "Encuadra las etiquetas monoespaciadas y resalta bloques de datos."
-    },
-    "imagery": {
-      "photo_treatment": "N/A (interfaz basada en datos y geometría vectorial)",
-      "illustration_style": "Trazos geométricos mínimos",
-      "graphic_elements": "Monograma angular en esquina superior izquierda y marcadores técnicos de riel.",
-      "pattern_usage": "Retícula visible de horas y días en el horario semanal.",
-      "image_shape": "rectangular"
-    },
-    "interaction_feel": {
-      "feedback_style": "Instantáneo mediante cambio de contraste de borde y fondo",
-      "hover_behavior": "Iluminación sutil de celda (#1e1f21) e inversión limpia en botones clave",
-      "transition_personality": "snappy",
-      "loading_style": "Indicador textual técnico en barra superior y estado vacío limpio",
-      "microinteraction_density": "low"
-    },
-    "brand_voice_in_ui": {
-      "tone": "Claro, técnico y directo al grano en español.",
-      "formality": "semiformal",
-      "cta_style": "direct imperative",
-      "empty_state_approach": "Instrucciones concretas y accionables dentro de celdas limpias.",
-      "error_tone": "Diagnóstico transparente con sugerencias prácticas de ajuste."
-    }
-  },
-  "visual_effects": {
-    "overview": {
-      "effect_intensity": "subtle-accent",
-      "performance_tier": "lightweight",
-      "fallback_strategy": "reduce to CSS",
-      "primary_technology": "CSS only"
-    },
-    "background_effects": {
-      "type": "none",
-      "description": "Fondo sólido mate #121317 estructurado por líneas de retícula 1px.",
-      "technology": "CSS",
-      "params": {
-        "color_palette": [
-          "#121317",
-          "#26272b"
-        ],
-        "speed": "0",
-        "density": "low",
-        "opacity": "1",
-        "blend_mode": "normal"
-      }
-    },
-    "particle_systems": {
-      "enabled": false,
-      "type": "none",
-      "description": "Sin partículas para preservar legibilidad máxima de horarios.",
-      "technology": "none",
-      "params": {
-        "count": "0",
-        "shape": "none",
-        "size_range": "0",
-        "movement_pattern": "none",
-        "color_behavior": "none",
-        "interaction": "none",
-        "spawn_area": "none"
-      }
-    },
-    "3d_elements": {
-      "enabled": false,
-      "type": "none",
-      "description": "Interfaz 2D plana de precisión.",
-      "technology": "none",
-      "params": {
-        "renderer": "none",
-        "lighting": "none",
-        "camera": "none",
-        "materials": "none",
-        "geometry": "none",
-        "post_processing": [],
-        "interaction_model": "none"
-      }
-    },
-    "shader_effects": {
-      "enabled": false,
-      "type": "none",
-      "description": "Sin shaders WebGL.",
-      "technology": "none",
-      "params": {
-        "uniforms": "none",
-        "vertex_manipulation": "none",
-        "fragment_output": "none",
-        "noise_type": "none",
-        "distortion": "none"
-      }
-    },
-    "scroll_effects": {
-      "parallax": {
-        "enabled": false,
-        "layers": "0",
-        "depth_range": "0",
-        "speed_curve": "none"
-      },
-      "scroll_triggered_animations": {
-        "enabled": false,
-        "trigger_points": "none",
-        "animation_type": "none",
-        "scrub_behavior": "none"
-      },
-      "scroll_morphing": {
-        "enabled": false,
-        "description": "Sin morphing de scroll."
-      }
-    },
-    "text_effects": {
-      "type": "none",
-      "description": "Tipografía estática nítida sin deformaciones.",
-      "technology": "CSS",
-      "params": {
-        "split_strategy": "none",
-        "animation_per_unit": "none",
-        "stagger": "0ms",
-        "effect_style": "none"
-      }
-    },
-    "cursor_effects": {
-      "enabled": false,
-      "type": "none",
-      "description": "Cursor nativo del sistema.",
-      "params": {
-        "shape": "default",
-        "size": "default",
-        "blend_mode": "normal",
-        "trail": "none",
-        "interaction_zone": "none"
-      }
-    },
-    "image_effects": {
-      "type": "none",
-      "description": "Sin filtros de imagen dinámicos.",
-      "technology": "CSS",
-      "params": {
-        "filter_pipeline": "none",
-        "hover_transform": "none",
-        "reveal_animation": "none",
-        "distortion_type": "none"
-      }
-    },
-    "glassmorphism_neumorphism": {
-      "enabled": false,
-      "style": "none",
-      "params": {
-        "blur_radius": "0px",
-        "transparency": "0",
-        "border_treatment": "1px solid #26272b",
-        "shadow_type": "none",
-        "light_source_angle": "none"
-      }
-    },
-    "canvas_drawings": {
-      "enabled": true,
-      "type": "data-visualization",
-      "description": "Canvas 2D fuera de pantalla empleado únicamente bajo demanda para exportar el horario semanal como PNG en alta resolución.",
-      "technology": "Canvas 2D",
-      "params": {
-        "draw_method": "Retícula horaria vectorial con bloques y leyenda",
-        "animation_loop": "static",
-        "color_scheme": "dark-studio",
-        "responsiveness": "2x HiDPI",
-        "interaction": "export-on-click"
-      }
-    },
-    "svg_animations": {
-      "enabled": false,
-      "type": "none",
-      "description": "Iconos SVG estáticos de trazo geométrico.",
-      "params": {
-        "animation_method": "none",
-        "path_morphing": "false",
-        "stroke_animation": "false",
-        "filter_effects": "none"
-      }
-    },
-    "composite_notes": "En la captura de referencia, los tonos cálidos #9c6f52, #7c7c6f y #ae866d provienen del cuadro ilustrativo incrustado dentro de la ventana de Photocraft, mientras que el marco del sitio es monocromático (#121317 / #f6f7f7 / #2d2d2e) con líneas capilares 1px y un acento técnico azul (#4f7ec8). Esta aplicación reproduce el marco oscuro arquitectónico en modo Catálogo (azul técnico) y cambia limpiamente todos los tokens derivados al tema Ámbar (#c88a55) en Modo Personalizado, reservando las alertas de traslape para --semantic-warning."
   }
 }

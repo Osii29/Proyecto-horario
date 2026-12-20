@@ -2450,6 +2450,26 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   };
 
+  let ultimoFocoDialogo = null;
+  let ultimoDisparadorDrawer = null;
+  let contadorFranjasModal = 0;
+  const NOMBRES_DIAS_COMPLETOS = {
+    LU: "Lunes",
+    MA: "Martes",
+    MI: "Miércoles",
+    JU: "Jueves",
+    VI: "Viernes",
+    SA: "Sábado",
+  };
+  const ETIQUETAS_DIAS_CORTAS = {
+    LU: "Lun",
+    MA: "Mar",
+    MI: "Mié",
+    JU: "Jue",
+    VI: "Vie",
+    SA: "Sáb",
+  };
+
   const sincronizarSoloInspector = (estado = ctrl.obtenerEstado()) => {
     const horarioActivo = obtenerHorarioActivo(estado);
     const clavesColor = [
@@ -2494,7 +2514,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
 
     if (els.workspaceBrandName) {
-      els.workspaceBrandName.textContent = esPersonalizado ? "PERSONALIZADO" : "FES ARAGÓN";
+      els.workspaceBrandName.textContent = esPersonalizado ? "Personalizado" : "FES Aragón";
     }
     if (els.btnModoCatalogo) {
       els.btnModoCatalogo.classList.toggle("is-active", !esPersonalizado);
@@ -2515,7 +2535,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
     if (els.badgeSemestreActivo) {
       els.badgeSemestreActivo.textContent = esPersonalizado
-        ? "MI PLAN"
+        ? "Mi plan"
         : semestreActivoInfo?.etiqueta_semestre || "2027-1";
     }
 
@@ -2530,9 +2550,11 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
 
     if (els.customContextCount) {
       const totalMats = catalogos.materias.length;
-      els.customContextCount.textContent = `${totalMats} ${
+      const textoResumenCustom = `${totalMats} ${
         totalMats === 1 ? "materia" : "materias"
       } · ${estado.horarios.length} gpos`;
+      els.customContextCount.textContent = textoResumenCustom;
+      els.customContextCount.title = textoResumenCustom;
     }
     if (els.datalistMateriasCustom) {
       els.datalistMateriasCustom.innerHTML = catalogos.materias
@@ -2811,14 +2833,12 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
 
     const totalSel = seleccionadasActual.length;
-    const tieneHorarioManualActivo =
-      modoVista === "manual" && (estado.seleccionManual?.length || 0) > 0;
     if (els.barraSeleccionadas) {
       els.barraSeleccionadas.hidden = totalSel === 0;
       els.barraSeleccionadas.classList.toggle("is-empty", totalSel === 0);
     }
     if (els.seccionGrilla) {
-      els.seccionGrilla.hidden = totalSel === 0 && !tieneHorarioManualActivo;
+      els.seccionGrilla.hidden = false;
     }
     if (els.badgeDockMaterias) {
       els.badgeDockMaterias.hidden = totalSel === 0;
@@ -2826,7 +2846,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
     if (els.btnCerrarDrawerMovil) {
       els.btnCerrarDrawerMovil.textContent =
-        totalSel > 0 ? `Listo · Ver horarios (${totalSel})` : "Listo · Ver horarios";
+        totalSel > 0 ? `Ver horarios (${totalSel})` : "Ver horarios";
     }
     if (els.btnLimpiarSeleccion) {
       els.btnLimpiarSeleccion.hidden = totalSel === 0;
@@ -2956,12 +2976,12 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (els.footerDatasetInfo) {
       const m = estado.metadata;
       els.footerDatasetInfo.textContent = esPersonalizado
-        ? `MODO PERSONALIZADO · ${estado.horarios.length} OPCIONES GUARDADAS LOCALMENTE`
+        ? `Modo personalizado · ${estado.horarios.length} opciones guardadas localmente`
         : m
-        ? `${m.etiqueta_semestre || m.semestre} · ${m.nombre_carrera || `CARR ${m.carrera}`} · ${
+        ? `${m.etiqueta_semestre || m.semestre} · ${m.nombre_carrera || `Carrera ${m.carrera}`} · ${
             m.total_registros ?? estado.horarios.length
-          } REGISTROS`
-        : `${estado.horarios.length} REGISTROS CARGADOS`;
+          } registros`
+        : `${estado.horarios.length} registros cargados`;
     }
   };
 
@@ -3352,6 +3372,9 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
 
   const agregarFilaFranjaModal = (diasActivos = ["LU", "MI"], inicioMin = 420, finMin = 540) => {
     if (!els.customFranjasLista) return;
+    contadorFranjasModal += 1;
+    const inicioId = `custom-franja-inicio-${contadorFranjasModal}`;
+    const finId = `custom-franja-fin-${contadorFranjasModal}`;
     const diasSet = new Set(diasActivos);
     const row = doc.createElement("div");
     row.className = "custom-franja-row";
@@ -3361,23 +3384,25 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
           (d) =>
             `<button type="button" class="custom-day-chip ${
               diasSet.has(d) ? "is-active" : ""
-            }" data-franja-dia="${d}" aria-pressed="${diasSet.has(d)}">${d}</button>`
+            }" data-franja-dia="${d}" aria-label="${NOMBRES_DIAS_COMPLETOS[d]}" aria-pressed="${diasSet.has(
+              d
+            )}">${ETIQUETAS_DIAS_CORTAS[d]}</button>`
         ).join("")}
       </div>
       <div class="custom-franja-times">
         <div class="field-group">
-          <label class="field-label">INICIO</label>
-          <select class="select-control select-sm" data-franja-inicio>
+          <label class="field-label" for="${inicioId}">Inicio</label>
+          <select id="${inicioId}" class="select-control select-sm" data-franja-inicio>
             ${generarOpcionesHoraFranja(360, 1350, inicioMin)}
           </select>
         </div>
         <div class="field-group">
-          <label class="field-label">FIN</label>
-          <select class="select-control select-sm" data-franja-fin>
+          <label class="field-label" for="${finId}">Fin</label>
+          <select id="${finId}" class="select-control select-sm" data-franja-fin>
             ${generarOpcionesHoraFranja(390, 1380, finMin)}
           </select>
         </div>
-        <button type="button" class="btn-outline btn-xs custom-franja-remove" data-quitar-franja title="Quitar franja">
+        <button type="button" class="btn-secondary btn-xs custom-franja-remove" data-quitar-franja title="Quitar franja">
           Quitar
         </button>
       </div>
@@ -3481,8 +3506,16 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   };
 
+  const restaurarFocoDialogo = () => {
+    if (ultimoFocoDialogo && typeof ultimoFocoDialogo.focus === "function") {
+      ultimoFocoDialogo.focus();
+    }
+    ultimoFocoDialogo = null;
+  };
+
   const abrirDialogo = (dialogEl) => {
     if (!dialogEl) return;
+    ultimoFocoDialogo = doc.activeElement || null;
     if (typeof dialogEl.showModal === "function") {
       if (!dialogEl.open) {
         dialogEl.showModal();
@@ -3500,6 +3533,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       }
     } else {
       dialogEl.removeAttribute("open");
+      restaurarFocoDialogo();
     }
   };
 
@@ -3535,6 +3569,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
         cerrarDialogo(dlg);
       }
     });
+    dlg?.addEventListener("close", restaurarFocoDialogo);
   }
   els.tabModalFormulario?.addEventListener("click", () => cambiarTabModalEditor("formulario"));
   els.tabModalImportar?.addEventListener("click", () => cambiarTabModalEditor("importar"));
@@ -4005,13 +4040,14 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.appShell?.classList.toggle("is-sidebar-collapsed", sidebarColapsado);
       els.btnToggleSidebar?.setAttribute("aria-expanded", String(!sidebarColapsado));
       if (els.labelToggleSidebar) {
-        els.labelToggleSidebar.textContent = sidebarColapsado ? "PANEL" : "OCULTAR";
+        els.labelToggleSidebar.textContent = sidebarColapsado ? "Panel" : "Ocultar";
       }
     }
   };
 
-  const abrirDrawerMovilEnTab = (tab = "materias") => {
+  const abrirDrawerMovilEnTab = (tab = "materias", disparador = null) => {
     if (esVistaMovil()) {
+      ultimoDisparadorDrawer = disparador || doc.activeElement || null;
       els.panelInspector?.classList.add("is-open");
     } else if (sidebarColapsado) {
       sidebarColapsado = false;
@@ -4019,14 +4055,31 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
     aplicarEstadoSidebar();
     cambiarTabPanel(tab);
+    if (esVistaMovil()) {
+      if (tab === "materias") {
+        els.filtroTexto?.focus();
+      } else {
+        els.btnCerrarDrawerMovil?.focus();
+      }
+    }
   };
 
-  els.btnDockMaterias?.addEventListener("click", () => abrirDrawerMovilEnTab("materias"));
-  els.btnDockAjustes?.addEventListener("click", () => abrirDrawerMovilEnTab("ajustes"));
-  els.btnCerrarDrawerMovil?.addEventListener("click", () => {
+  const cerrarDrawerMovil = () => {
     els.panelInspector?.classList.remove("is-open");
     aplicarEstadoSidebar();
-  });
+    if (ultimoDisparadorDrawer && typeof ultimoDisparadorDrawer.focus === "function") {
+      ultimoDisparadorDrawer.focus();
+    }
+    ultimoDisparadorDrawer = null;
+  };
+
+  els.btnDockMaterias?.addEventListener("click", () =>
+    abrirDrawerMovilEnTab("materias", els.btnDockMaterias)
+  );
+  els.btnDockAjustes?.addEventListener("click", () =>
+    abrirDrawerMovilEnTab("ajustes", els.btnDockAjustes)
+  );
+  els.btnCerrarDrawerMovil?.addEventListener("click", cerrarDrawerMovil);
 
   const enfocarBusqueda = () => {
     abrirDrawerMovilEnTab("materias");
@@ -4049,11 +4102,19 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     bloqueInspectorId = "";
     registroInspectorId = "";
     ctrl.seleccionarRecomendacion(card.dataset.seleccionarRec);
-    const idxEl = card.querySelector(".rec-index");
-    if (idxEl?.textContent) {
-      mostrarToast(`Vista actualizada: Opción #${idxEl.textContent.trim()}`);
+    const pos = card.dataset.recPosicion;
+    if (pos) {
+      mostrarToast(`Opción ${pos} en vista`);
     }
-    desplazarASeccionGrilla();
+    if (esVistaMovil()) {
+      desplazarASeccionGrilla();
+    } else if (els.seccionGrilla?.getBoundingClientRect) {
+      const rect = els.seccionGrilla.getBoundingClientRect();
+      const altoVentana = globalThis.innerHeight || 0;
+      if (rect.top > altoVentana * 0.75 || rect.bottom < 80) {
+        desplazarASeccionGrilla();
+      }
+    }
   });
 
   els.btnVerMasRecs?.addEventListener("click", () => {
@@ -4210,6 +4271,31 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     aplicarEstadoSidebar();
   });
 
+  // Navegación con flechas en tablists (WCAG 2.2)
+  const habilitarTeclasTablist = (tablistEl) => {
+    if (!tablistEl) return;
+    tablistEl.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const tabs = Array.from(tablistEl.querySelectorAll('[role="tab"]'));
+      if (tabs.length < 2) return;
+      const idxActual = tabs.indexOf(e.target);
+      if (idxActual === -1) return;
+      e.preventDefault();
+      let siguienteIdx = idxActual;
+      if (e.key === "ArrowRight") siguienteIdx = (idxActual + 1) % tabs.length;
+      else if (e.key === "ArrowLeft")
+        siguienteIdx = (idxActual - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") siguienteIdx = 0;
+      else if (e.key === "End") siguienteIdx = tabs.length - 1;
+      const siguienteTab = tabs[siguienteIdx];
+      siguienteTab?.focus();
+      siguienteTab?.click();
+    });
+  };
+  for (const tl of doc.querySelectorAll('[role="tablist"]')) {
+    habilitarTeclasTablist(tl);
+  }
+
   // Cierre automático de submenús popover al hacer clic fuera o elegir una acción
   doc.addEventListener("click", (e) => {
     const menusAbiertos = doc.querySelectorAll(
@@ -4221,6 +4307,27 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       if (!clickDentro || clickEnAccion) {
         menu.open = false;
       }
+    }
+  });
+
+  // Cierre con Escape en popovers <details> y drawer móvil restaurando foco
+  doc.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const menusAbiertos = Array.from(
+      doc.querySelectorAll(
+        "details.row-actions-menu[open], details.dropdown-menu[open], details.workspace-switcher[open]"
+      )
+    );
+    if (menusAbiertos.length > 0) {
+      const menu = menusAbiertos[menusAbiertos.length - 1];
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+      e.preventDefault();
+      return;
+    }
+    if (esVistaMovil() && els.panelInspector?.classList.contains("is-open")) {
+      cerrarDrawerMovil();
+      e.preventDefault();
     }
   });
 
@@ -4320,15 +4427,15 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   } catch (err) {
     if (ctrl.obtenerModoActivo() === "catalogo") {
       if (els.telemetryRecomendaciones) {
-        els.telemetryRecomendaciones.textContent = "ERROR AL CARGAR DATOS";
+        els.telemetryRecomendaciones.textContent = "Error al cargar datos";
       }
       if (els.catalogoMaterias) {
         els.catalogoMaterias.innerHTML = `
           <div class="rec-empty-cell catalog-offline-box">
             <span>No se pudieron cargar los horarios oficiales (${err.message}). Sirve el proyecto desde un servidor estático (por ejemplo, <code>python -m http.server</code>) o arma tu propio horario sin conexión.</span>
             <div>
-              <button type="button" class="btn-outline btn-xs" data-ir-personalizado>
-                Ir a Modo Personalizado
+              <button type="button" class="btn-secondary btn-xs" data-ir-personalizado>
+                Ir a Modo personalizado
               </button>
             </div>
           </div>

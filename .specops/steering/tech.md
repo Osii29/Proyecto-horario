@@ -5,7 +5,7 @@ inclusion: always
 ---
 
 ## Core Stack
-- **Frontend:** Vanilla HTML5, CSS3 y JavaScript ES Modules (`app.js`, `scheduler.js`, `render.js`) sin bundler ni dependencias npm en tiempo de ejecución; tipografías vía Google Fonts (`Space Grotesk`, `Inter`, `JetBrains Mono`).
+- **Frontend:** Vanilla HTML5, CSS3 y JavaScript ES Modules (`app.js`, `scheduler.js`, `render.js`) sin bundler ni dependencias npm en tiempo de ejecución; tipografías vía Google Fonts (`Instrument Sans`, `IBM Plex Mono`).
 - **Pipeline ETL:** Python `3.14.5` con `requests` (`2.34.2`) y biblioteca estándar (`argparse`, `html`, `json`, `logging`, `pathlib`, `re`).
 - **Despliegue:** Sitio estático en GitHub Pages desde la raíz `/` con `.nojekyll` y consumo de `./data/index.json`.
 

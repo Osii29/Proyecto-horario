@@ -3,51 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HORARIOS · Sistema de Consulta y Recomendación</title>
+    <title>Horarios · FES Aragón</title>
     <meta
       name="description"
-      content="Consulta horarios del semestre vigente para todas las carreras de FES Aragón, filtra por días y profesores, y genera combinaciones óptimas."
+      content="Consulta horarios del semestre vigente para las carreras de FES Aragón, arma tu plan personalizado y compara combinaciones sin choques."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
+    <a href="#contenido-principal" class="skip-link">Saltar al horario semanal</a>
+
     <div id="app-horarios" class="app-root">
-      <!-- Barra superior fija -->
+      <!-- Barra superior silenciosa (56px) -->
       <header class="topbar">
         <div class="topbar-left">
           <details id="workspace-switcher" class="workspace-switcher">
             <summary
-              class="brand-cell workspace-trigger"
-              aria-label="Cambiar escuela o espacio de horario"
-              title="Cambiar entre FES Aragón y Modo Personalizado"
+              class="workspace-trigger"
+              aria-label="Cambiar espacio de horario"
+              title="Cambiar entre FES Aragón y Modo personalizado"
             >
               <svg
                 class="brand-mark"
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
                 fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path
-                  d="M3 17L9.5 3H12.2L17 17H14.2L12.9 13.2H7.2L5.8 17H3ZM8.1 10.8H12L10.1 5.6L8.1 10.8Z"
-                  fill="currentColor"
-                />
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+                <line x1="9" y1="10" x2="9" y2="20" />
+                <line x1="15" y1="10" x2="15" y2="20" />
               </svg>
-              <span id="workspace-brand-name" class="brand-name">FES ARAGÓN</span>
-              <span id="badge-semestre-activo" class="semester-pill">2027-1</span>
-              <span class="workspace-chevron" aria-hidden="true">▾</span>
+              <span id="workspace-brand-name" class="brand-name">FES Aragón</span>
+              <span id="badge-semestre-activo" class="semester-chip">2027-1</span>
+              <svg
+                class="chevron-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </summary>
 
             <div class="workspace-menu" role="menu" aria-label="Espacios disponibles">
-              <div class="workspace-section-label">INSTITUCIONES</div>
+              <div class="workspace-section-label">Instituciones</div>
               <button
                 id="btn-modo-catalogo"
                 type="button"
@@ -61,11 +80,24 @@
                   <span class="workspace-option-title">FES Aragón · UNAM</span>
                   <span class="workspace-option-sub">Catálogo oficial de carreras · 2027-1</span>
                 </span>
-                <span class="workspace-option-check" aria-hidden="true">✓</span>
+                <svg
+                  class="workspace-option-check"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
               </button>
 
-              <div class="workspace-menu-divider"></div>
-              <div class="workspace-section-label">ESPACIO PROPIO</div>
+              <div class="workspace-menu-divider" role="separator"></div>
+              <div class="workspace-section-label">Espacio propio</div>
               <button
                 id="btn-modo-personalizado"
                 type="button"
@@ -76,10 +108,23 @@
               >
                 <span class="workspace-dot is-amber" aria-hidden="true"></span>
                 <span class="workspace-option-text">
-                  <span class="workspace-option-title">Modo Personalizado</span>
+                  <span class="workspace-option-title">Modo personalizado</span>
                   <span class="workspace-option-sub">Crea materias, grupos y horarios propios</span>
                 </span>
-                <span class="workspace-option-check" aria-hidden="true">✓</span>
+                <svg
+                  class="workspace-option-check"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
               </button>
             </div>
           </details>
@@ -93,83 +138,107 @@
             title="Contraer o expandir el panel lateral"
           >
             <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
               fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
               aria-hidden="true"
             >
-              <rect x="1.5" y="2" width="13" height="12" stroke="currentColor" stroke-width="1.4" />
-              <line x1="6" y1="2" x2="6" y2="14" stroke="currentColor" stroke-width="1.4" />
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <line x1="9" y1="4" x2="9" y2="20" />
             </svg>
-            <span id="label-toggle-sidebar">OCULTAR</span>
+            <span id="label-toggle-sidebar">Ocultar</span>
           </button>
 
           <button
             id="btn-abrir-ayuda"
             type="button"
-            class="topbar-tool-btn topbar-help-btn"
+            class="topbar-tool-btn topbar-icon-btn"
             aria-label="Abrir guía rápida"
             title="Guía rápida de uso"
           >
-            ?
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5" />
+              <line x1="12" y1="16.5" x2="12.01" y2="16.5" />
+            </svg>
           </button>
         </div>
 
-        <div class="topbar-nav" role="region" aria-label="Contexto activo">
+        <div class="topbar-right" role="region" aria-label="Contexto activo">
           <div class="topbar-context-slot">
             <label
               id="career-context-badge"
-              class="nav-badge-inverted career-badge"
+              class="context-pill career-context"
               title="Cambiar carrera del semestre actual"
             >
-              <span class="badge-prefix">CARRERA</span>
-              <select id="dataset-select" aria-label="Elegir carrera">
+              <span class="context-prefix">Carrera</span>
+              <select id="dataset-select" class="context-select" aria-label="Elegir carrera">
                 <option value="">Cargando carreras...</option>
               </select>
             </label>
 
             <div
               id="custom-context-badge"
-              class="nav-badge-inverted custom-context-badge"
+              class="context-pill custom-context"
               hidden
             >
-              <span class="badge-prefix">MI PLAN</span>
+              <span class="context-prefix">Mi plan</span>
               <span id="custom-context-count" class="custom-context-count">0 materias</span>
               <button
                 id="btn-nueva-materia-top"
                 type="button"
-                class="btn-top-cta"
+                class="btn-primary btn-xs"
               >
-                + MATERIA
+                Nueva materia
               </button>
             </div>
           </div>
         </div>
+
         <div id="topbar-progress" class="topbar-progress" aria-hidden="true"></div>
       </header>
 
-      <!-- Contenedor principal: Panel lateral | Estudio -->
+      <!-- Contenedor principal: Panel lateral (320px) | Lienzo Schedule-First -->
       <div id="app-shell" class="app-shell">
-        <!-- Columna izquierda colapsable organizada en 2 pestañas -->
         <aside
           id="panel-inspector"
           class="inspector-panel"
           aria-label="Catálogo de materias y ajustes"
         >
+          <h2 class="sr-only">Panel de materias y ajustes</h2>
+
           <div id="mobile-inspector-bar" class="mobile-inspector-bar">
-            <span id="mobile-inspector-title" class="mono-overline">MATERIAS Y AJUSTES</span>
+            <span id="mobile-inspector-title" class="mobile-inspector-title">Materias y ajustes</span>
             <button
               id="btn-cerrar-drawer-movil"
               type="button"
-              class="btn-primary-swiss btn-xs"
+              class="btn-primary btn-sm"
             >
-              Listo · Ver horarios
+              Ver horarios
             </button>
           </div>
 
-          <!-- Navegación segmentada del panel lateral -->
-          <div class="inspector-tabs" role="tablist" aria-label="Secciones del panel lateral" style="--tab-index: 0">
+          <div
+            class="inspector-tabs"
+            role="tablist"
+            aria-label="Secciones del panel lateral"
+            style="--tab-index: 0"
+          >
             <button
               id="tab-panel-materias"
               type="button"
@@ -179,7 +248,7 @@
               data-panel-tab="materias"
               class="inspector-tab is-active"
             >
-              <span>01 MATERIAS</span>
+              <span>Materias</span>
             </button>
             <button
               id="tab-panel-ajustes"
@@ -190,23 +259,43 @@
               data-panel-tab="ajustes"
               class="inspector-tab"
             >
-              <span>02 AJUSTES</span>
+              <span>Ajustes</span>
               <span id="badge-ajustes" class="tab-badge" hidden>0</span>
             </button>
           </div>
 
-          <!-- Vista 01: Búsqueda y catálogo de materias -->
-          <div id="vista-panel-materias" class="inspector-tabpanel" role="tabpanel">
+          <!-- Pestaña Materias -->
+          <div
+            id="vista-panel-materias"
+            class="inspector-tabpanel"
+            role="tabpanel"
+            aria-labelledby="tab-panel-materias"
+          >
             <div class="search-block">
               <label for="filtro-texto" class="field-label">
-                BUSCAR MATERIA, DOCENTE O GRUPO
+                Buscar materia, docente o grupo
               </label>
               <div class="search-input-wrap">
+                <svg
+                  class="search-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
                 <input
                   id="filtro-texto"
                   type="search"
-                  class="input-control"
-                  placeholder="Ej. cálculo, 1500, lópez, 1557..."
+                  class="input-control search-input"
+                  placeholder="Cálculo, 1500, López, 1557"
                   autocomplete="off"
                 />
                 <button
@@ -216,12 +305,26 @@
                   aria-label="Limpiar búsqueda"
                   hidden
                 >
-                  ×
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
                 </button>
               </div>
+
               <div id="fila-filtro-semestre" class="semester-filter-row">
                 <label for="filtro-semestre-grupo" class="field-label semester-inline-label">
-                  SEMESTRE
+                  Semestre
                 </label>
                 <select
                   id="filtro-semestre-grupo"
@@ -234,15 +337,43 @@
             </div>
 
             <div id="custom-toolbar" class="custom-toolbar" hidden>
-              <button id="btn-custom-nueva" type="button" class="custom-tool-btn is-primary">
-                + Nueva materia
+              <button id="btn-custom-nueva" type="button" class="btn-primary btn-sm custom-toolbar-primary">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+                <span>Nueva materia</span>
               </button>
-              <button id="btn-custom-importar" type="button" class="custom-tool-btn">
+              <button id="btn-custom-importar" type="button" class="btn-secondary btn-sm">
                 Importar
               </button>
               <details id="menu-custom-mas" class="dropdown-menu custom-more-menu">
-                <summary class="custom-tool-btn custom-more-trigger" aria-label="Más opciones">
-                  MÁS ▾
+                <summary class="btn-secondary btn-sm dropdown-trigger" aria-label="Más opciones">
+                  <span>Más</span>
+                  <svg
+                    class="chevron-icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
                 </summary>
                 <div class="dropdown-panel" role="menu">
                   <button id="btn-custom-exportar" type="button" class="dropdown-item" role="menuitem">
@@ -255,14 +386,19 @@
               </details>
             </div>
 
-            <div class="catalog-mode-switch" role="group" aria-label="Modo de agrupación del catálogo" style="--tab-index: 0">
+            <div
+              class="catalog-mode-switch"
+              role="group"
+              aria-label="Modo de agrupación del catálogo"
+              style="--tab-index: 0"
+            >
               <button
                 id="btn-agrupar-grupo"
                 type="button"
                 class="catalog-mode-btn is-active"
                 aria-pressed="true"
               >
-                POR GRUPO
+                Por grupo
               </button>
               <button
                 id="btn-agrupar-materia"
@@ -270,23 +406,29 @@
                 class="catalog-mode-btn"
                 aria-pressed="false"
               >
-                POR MATERIA
+                Por materia
               </button>
             </div>
 
             <div class="catalog-count-bar">
-              <span id="contador-catalogo" class="mono-meta">0 grupos · 0 materias</span>
+              <span id="contador-catalogo" class="meta-text" aria-live="polite">
+                0 grupos · 0 materias
+              </span>
             </div>
 
             <div id="catalogo-materias" class="catalogo-materias"></div>
           </div>
 
-          <!-- Vista 02: Ajustes esenciales y submenús secundarios -->
-          <div id="vista-panel-ajustes" class="inspector-tabpanel inspector-scroll" role="tabpanel" hidden>
+          <!-- Pestaña Ajustes -->
+          <div
+            id="vista-panel-ajustes"
+            class="inspector-tabpanel inspector-scroll"
+            role="tabpanel"
+            aria-labelledby="tab-panel-ajustes"
+            hidden
+          >
             <section class="filter-card">
-              <div class="filter-card-head">
-                <h3 class="filter-card-title">Prioridad de acomodo</h3>
-              </div>
+              <h3 class="filter-card-title">Prioridad de acomodo</h3>
 
               <div id="preset-preferencias" class="preset-stack">
                 <button type="button" class="preset-card-btn is-active" data-preset="balanceado">
@@ -304,7 +446,7 @@
               </div>
 
               <div id="bloque-modalidad-en-linea" class="card-divider-section">
-                <span class="field-label">MATERIAS EN LÍNEA</span>
+                <span class="field-label">Materias en línea</span>
                 <div
                   id="pref-modalidad-selector"
                   class="segmented-control"
@@ -343,29 +485,27 @@
             </section>
 
             <section class="filter-card">
-              <div class="filter-card-head">
-                <h3 class="filter-card-title">Disponibilidad semanal</h3>
-              </div>
+              <h3 class="filter-card-title">Disponibilidad semanal</h3>
 
               <div class="field-group">
-                <span class="field-label">DÍAS PERMITIDOS</span>
+                <span class="field-label">Días permitidos</span>
                 <div id="filtro-dias" class="days-grid" role="group" aria-label="Días de la semana">
-                  <button type="button" class="day-toggle is-active" data-dia="LU" aria-pressed="true">LU</button>
-                  <button type="button" class="day-toggle is-active" data-dia="MA" aria-pressed="true">MA</button>
-                  <button type="button" class="day-toggle is-active" data-dia="MI" aria-pressed="true">MI</button>
-                  <button type="button" class="day-toggle is-active" data-dia="JU" aria-pressed="true">JU</button>
-                  <button type="button" class="day-toggle is-active" data-dia="VI" aria-pressed="true">VI</button>
-                  <button type="button" class="day-toggle is-active" data-dia="SA" aria-pressed="true">SA</button>
+                  <button type="button" class="day-toggle is-active" data-dia="LU" aria-label="Lunes" aria-pressed="true">Lun</button>
+                  <button type="button" class="day-toggle is-active" data-dia="MA" aria-label="Martes" aria-pressed="true">Mar</button>
+                  <button type="button" class="day-toggle is-active" data-dia="MI" aria-label="Miércoles" aria-pressed="true">Mié</button>
+                  <button type="button" class="day-toggle is-active" data-dia="JU" aria-label="Jueves" aria-pressed="true">Jue</button>
+                  <button type="button" class="day-toggle is-active" data-dia="VI" aria-label="Viernes" aria-pressed="true">Vie</button>
+                  <button type="button" class="day-toggle is-active" data-dia="SA" aria-label="Sábado" aria-pressed="true">Sáb</button>
                 </div>
               </div>
 
               <div class="two-cols">
                 <div class="field-group">
-                  <label for="filtro-hora-min" class="field-label">DESDE</label>
+                  <label for="filtro-hora-min" class="field-label">Desde</label>
                   <select id="filtro-hora-min" class="select-control"></select>
                 </div>
                 <div class="field-group">
-                  <label for="filtro-hora-max" class="field-label">HASTA</label>
+                  <label for="filtro-hora-max" class="field-label">Hasta</label>
                   <select id="filtro-hora-max" class="select-control"></select>
                 </div>
               </div>
@@ -380,22 +520,35 @@
                 <span class="submenu-title">Exclusiones</span>
                 <span class="submenu-right">
                   <span id="badge-sub-exclusiones" class="submenu-badge" hidden>0</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                  <svg
+                    class="submenu-chevron"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
                 </span>
               </summary>
               <div class="submenu-body">
                 <div class="field-group">
-                  <label for="input-excluir-profesor" class="field-label">EXCLUIR PROFESOR</label>
+                  <label for="input-excluir-profesor" class="field-label">Excluir profesor</label>
                   <div class="inline-action">
                     <input
                       id="input-excluir-profesor"
                       type="text"
                       list="datalist-profesores"
                       class="input-control"
-                      placeholder="Nombre del docente..."
+                      placeholder="Nombre del docente"
                     />
-                    <button id="btn-excluir-profesor" type="button" class="btn-outline">
-                      EXCLUIR
+                    <button id="btn-excluir-profesor" type="button" class="btn-secondary btn-sm">
+                      Excluir
                     </button>
                   </div>
                   <datalist id="datalist-profesores"></datalist>
@@ -403,17 +556,17 @@
                 </div>
 
                 <div class="field-group">
-                  <label for="input-excluir-grupo" class="field-label">EXCLUIR GRUPO O CLAVE:GRUPO</label>
+                  <label for="input-excluir-grupo" class="field-label">Excluir grupo o clave:grupo</label>
                   <div class="inline-action">
                     <input
                       id="input-excluir-grupo"
                       type="text"
                       list="datalist-grupos"
                       class="input-control"
-                      placeholder="Ej. 1557 o 1500:1557"
+                      placeholder="1557 o 1500:1557"
                     />
-                    <button id="btn-excluir-grupo" type="button" class="btn-outline">
-                      EXCLUIR
+                    <button id="btn-excluir-grupo" type="button" class="btn-secondary btn-sm">
+                      Excluir
                     </button>
                   </div>
                   <datalist id="datalist-grupos"></datalist>
@@ -433,31 +586,47 @@
               </span>
               <span class="submenu-right">
                 <span id="badge-ajustes-avanzados" class="submenu-badge" hidden>0</span>
-                <span class="submenu-chevron" aria-hidden="true">›</span>
+                <svg
+                  class="submenu-chevron"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
               </span>
             </button>
 
             <div class="panel-bottom-action">
-              <button id="btn-limpiar-filtros" type="button" class="btn-outline btn-full" hidden>
-                RESTABLECER FILTROS
+              <button id="btn-limpiar-filtros" type="button" class="btn-secondary btn-full" hidden>
+                Restablecer filtros
               </button>
             </div>
           </div>
         </aside>
 
-        <!-- Área principal -->
-        <main class="workspace-main">
-          <!-- Barra de materias seleccionadas -->
+        <!-- Área principal Schedule-First -->
+        <main id="contenido-principal" class="workspace-main" tabindex="-1">
+          <h1 class="sr-only">Planeador de horarios FES Aragón</h1>
+
+          <!-- Chips de materias seleccionadas -->
           <section
             id="barra-seleccionadas"
             class="selection-strip is-empty"
             aria-label="Materias seleccionadas"
+            hidden
           >
             <div class="selection-head">
               <div class="selection-meta">
-                <span class="mono-overline">MATERIAS OBJETIVO</span>
-                <span id="contador-seleccionadas" class="mono-counter-pill">
-                  0 SELECCIONADAS
+                <h2 class="selection-title">Materias seleccionadas</h2>
+                <span id="contador-seleccionadas" class="counter-chip" aria-live="polite">
+                  0 seleccionadas
                 </span>
               </div>
 
@@ -465,13 +634,13 @@
                 <button
                   id="btn-copiar-seleccion-personalizado"
                   type="button"
-                  class="btn-outline btn-xs"
+                  class="btn-secondary btn-xs"
                   hidden
                 >
-                  COPIAR A PERSONALIZADO
+                  Copiar a personalizado
                 </button>
-                <button id="btn-limpiar-seleccion" type="button" class="btn-outline btn-xs" hidden>
-                  LIMPIAR
+                <button id="btn-limpiar-seleccion" type="button" class="btn-secondary btn-xs" hidden>
+                  Limpiar
                 </button>
               </div>
             </div>
@@ -483,43 +652,52 @@
             </div>
           </section>
 
-          <!-- Sección 01: Recomendaciones -->
+          <!-- Carril horizontal de opciones recomendadas -->
           <section
             id="seccion-recomendaciones"
-            class="studio-section"
+            class="recs-section"
+            aria-labelledby="titulo-recomendaciones"
           >
-            <div class="section-band">
-              <div class="section-band-title-group">
-                <span class="section-index">01</span>
-                <h1 class="section-display-title">RECOMENDACIONES</h1>
+            <div class="section-head">
+              <div class="section-head-left">
+                <h2 id="titulo-recomendaciones" class="section-title">Opciones recomendadas</h2>
+                <div class="section-telemetry">
+                  <span id="status-dot-recs" class="status-dot" aria-hidden="true"></span>
+                  <span
+                    id="telemetry-recomendaciones"
+                    class="meta-text"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    Sin selección
+                  </span>
+                </div>
               </div>
-              <div class="section-band-telemetry">
-                <span id="status-dot-recs" class="status-dot" aria-hidden="true"></span>
-                <span id="telemetry-recomendaciones" class="mono-meta">
-                  ESPERANDO SELECCIÓN
-                </span>
+
+              <div id="recs-footer" class="recs-footer" hidden>
+                <button id="btn-ver-mas-recs" type="button" class="btn-secondary btn-xs">
+                  Mostrar más opciones
+                </button>
               </div>
             </div>
 
-            <div id="panel-diagnostico" class="diagnostico-panel" hidden></div>
-            <div id="grid-recomendaciones" class="rec-grid"></div>
-            <div id="recs-footer" class="recs-footer" hidden>
-              <button id="btn-ver-mas-recs" type="button" class="btn-outline">
-                MOSTRAR MÁS RECOMENDACIONES
-              </button>
-            </div>
+            <div id="panel-diagnostico" class="diagnostico-panel" role="alert" hidden></div>
+
+            <div
+              id="grid-recomendaciones"
+              class="rec-rail"
+              aria-label="Opciones de horario recomendadas"
+            ></div>
           </section>
 
-          <!-- Sección 02: Ventana de estudio semanal -->
+          <!-- Lienzo de horario semanal en primer plano -->
           <section
             id="seccion-grilla"
-            class="studio-section"
+            class="schedule-section"
+            aria-labelledby="titulo-horario-semanal"
           >
-            <div class="section-band">
-              <div class="section-band-title-group">
-                <span class="section-index">02</span>
-                <h2 class="section-display-title">HORARIO SEMANAL</h2>
-              </div>
+            <div class="section-head">
+              <h2 id="titulo-horario-semanal" class="section-title">Horario semanal</h2>
             </div>
 
             <div class="studio-window">
@@ -530,36 +708,67 @@
                     type="button"
                     role="tab"
                     aria-selected="true"
+                    aria-controls="grilla-semanal"
                     data-modo="recomendado"
                     class="studio-tab is-active"
                   >
-                    RECOMENDADO
+                    Recomendado
                   </button>
                   <button
                     id="tab-modo-manual"
                     type="button"
                     role="tab"
                     aria-selected="false"
+                    aria-controls="panel-manual"
                     data-modo="manual"
                     class="studio-tab"
                   >
-                    MANUAL
+                    Manual
                   </button>
                 </div>
 
                 <div id="studio-titulo" class="studio-title">
-                  SIN HORARIO ACTIVO
+                  Sin horario activo
                 </div>
 
                 <div class="studio-bar-right">
                   <div id="studio-kpis" class="studio-kpis"></div>
                   <details id="menu-exportar" class="dropdown-menu">
-                    <summary class="btn-outline btn-xs dropdown-trigger">
-                      EXPORTAR ▾
+                    <summary class="btn-secondary btn-sm dropdown-trigger">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      <span>Exportar</span>
+                      <svg
+                        class="chevron-icon"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
                     </summary>
                     <div class="dropdown-panel" role="menu">
                       <button id="btn-exportar-pdf" type="button" class="dropdown-item" role="menuitem">
-                        Imprimir / Guardar PDF
+                        Imprimir o guardar PDF
                       </button>
                       <button id="btn-exportar-png" type="button" class="dropdown-item" role="menuitem">
                         Descargar imagen PNG
@@ -569,40 +778,75 @@
                 </div>
               </div>
 
-              <div id="banner-advertencias" class="banner-advertencias" hidden></div>
+              <div id="banner-advertencias" class="banner-advertencias" role="alert" hidden></div>
               <div id="panel-manual" class="panel-manual" hidden></div>
 
               <div class="grilla-scroll">
                 <div id="grilla-semanal" class="grilla-semanal"></div>
               </div>
 
-              <div id="inspector-bloque" class="inspector-bloque" hidden></div>
+              <div
+                id="inspector-bloque"
+                class="inspector-bloque"
+                role="region"
+                aria-label="Detalle del bloque seleccionado"
+                aria-live="polite"
+                hidden
+              ></div>
               <div id="leyenda-impresion" class="leyenda-impresion"></div>
             </div>
           </section>
 
           <footer class="site-footer">
-            <div class="footer-cell">
-              <span id="footer-dataset-info" class="mono-meta">
-                CARGANDO CATÁLOGO...
-              </span>
-            </div>
-            <div class="footer-cell footer-center">
-              <span>
-                Herramienta gratuita de apoyo académico · Procesamiento local en navegador
-              </span>
-            </div>
+            <span id="footer-dataset-info" class="meta-text">Cargando catálogo</span>
+            <span class="meta-text">Herramienta local sin servidor · Datos procesados en tu navegador</span>
           </footer>
         </main>
       </div>
 
-      <nav id="mobile-dock" class="mobile-dock" aria-label="Accesos rápidos móvil">
+      <!-- Dock móvil único en <= 1024px -->
+      <nav id="mobile-dock" class="mobile-dock" aria-label="Navegación móvil">
         <button id="btn-dock-materias" type="button" class="mobile-dock-btn">
-          <span>MATERIAS</span>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          <span>Materias</span>
           <span id="badge-dock-materias" class="mobile-dock-badge" hidden>0</span>
         </button>
         <button id="btn-dock-ajustes" type="button" class="mobile-dock-btn">
-          <span>AJUSTES</span>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="2" y1="14" x2="6" y2="14" />
+            <line x1="10" y1="8" x2="14" y2="8" />
+            <line x1="18" y1="16" x2="22" y2="16" />
+          </svg>
+          <span>Ajustes</span>
           <span id="badge-dock-ajustes" class="mobile-dock-badge" hidden>0</span>
         </button>
       </nav>
@@ -615,7 +859,7 @@
         aria-atomic="true"
       ></div>
 
-      <!-- Modal de Ajustes Avanzados -->
+      <!-- Modal de ajustes avanzados -->
       <dialog
         id="modal-ajustes-avanzados"
         class="custom-modal is-compact"
@@ -624,16 +868,29 @@
         <div class="custom-modal-shell">
           <div class="custom-modal-head">
             <div>
-              <span class="mono-overline">PARÁMETROS OPCIONALES</span>
               <h2 id="modal-avanzados-titulo" class="custom-modal-title">Ajustes avanzados</h2>
+              <p class="custom-modal-sub">Parámetros opcionales del motor de recomendación</p>
             </div>
             <button
               id="btn-cerrar-modal-avanzados"
               type="button"
-              class="btn-outline btn-xs"
+              class="btn-secondary btn-icon"
               aria-label="Cerrar ajustes avanzados"
             >
-              ×
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
             </button>
           </div>
 
@@ -643,7 +900,20 @@
                 <span class="submenu-title">Solapamientos</span>
                 <span class="submenu-right">
                   <span id="badge-sub-solapamiento" class="submenu-badge is-warn" hidden>30m</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                  <svg
+                    class="submenu-chevron"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
                 </span>
               </summary>
               <div class="submenu-body">
@@ -654,21 +924,21 @@
 
                 <div id="controles-tolerancia" class="tolerancia-box" hidden>
                   <div class="two-cols align-center">
-                    <label for="pref-tolerancia-min" class="field-label">TOLERANCIA MÁX. (MIN)</label>
+                    <label for="pref-tolerancia-min" class="field-label">Tolerancia máxima (min)</label>
                     <input
                       id="pref-tolerancia-min"
                       type="number"
                       min="0"
                       step="5"
                       value="30"
-                      class="input-control input-sm"
+                      class="input-control input-sm mono-num"
                     />
                   </div>
                   <div id="chips-tolerancia" class="pill-group">
-                    <button type="button" class="pill-btn" data-tolerancia="15">15m</button>
-                    <button type="button" class="pill-btn is-active" data-tolerancia="30">30m</button>
-                    <button type="button" class="pill-btn" data-tolerancia="60">60m</button>
-                    <button type="button" class="pill-btn" data-tolerancia="90">90m</button>
+                    <button type="button" class="pill-btn mono-num" data-tolerancia="15">15m</button>
+                    <button type="button" class="pill-btn mono-num is-active" data-tolerancia="30">30m</button>
+                    <button type="button" class="pill-btn mono-num" data-tolerancia="60">60m</button>
+                    <button type="button" class="pill-btn mono-num" data-tolerancia="90">90m</button>
                     <button type="button" class="pill-btn" data-tolerancia="sin-limite">Sin límite</button>
                   </div>
                   <p class="helper-note">
@@ -682,28 +952,41 @@
               <summary class="submenu-summary">
                 <span class="submenu-title">Cupo mínimo</span>
                 <span class="submenu-right">
-                  <span id="badge-sub-cupo" class="submenu-badge" hidden>≥ 1</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                  <span id="badge-sub-cupo" class="submenu-badge mono-num" hidden>≥ 1</span>
+                  <svg
+                    class="submenu-chevron"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
                 </span>
               </summary>
               <div class="submenu-body">
                 <div class="two-cols align-center">
-                  <label for="filtro-cupo-min" class="field-label">LUGARES MÍNIMOS</label>
+                  <label for="filtro-cupo-min" class="field-label">Lugares mínimos</label>
                   <input
                     id="filtro-cupo-min"
                     type="number"
                     min="0"
                     step="1"
-                    class="input-control input-sm"
-                    placeholder="Sin mín."
+                    class="input-control input-sm mono-num"
+                    placeholder="Sin mínimo"
                   />
                 </div>
                 <div id="chips-cupo-min" class="pill-group">
-                  <button type="button" class="pill-btn is-active" data-cupo-min="0">Sin mín.</button>
-                  <button type="button" class="pill-btn" data-cupo-min="1">≥ 1</button>
-                  <button type="button" class="pill-btn" data-cupo-min="5">≥ 5</button>
-                  <button type="button" class="pill-btn" data-cupo-min="10">≥ 10</button>
-                  <button type="button" class="pill-btn" data-cupo-min="20">≥ 20</button>
+                  <button type="button" class="pill-btn is-active" data-cupo-min="0">Sin mínimo</button>
+                  <button type="button" class="pill-btn mono-num" data-cupo-min="1">≥ 1</button>
+                  <button type="button" class="pill-btn mono-num" data-cupo-min="5">≥ 5</button>
+                  <button type="button" class="pill-btn mono-num" data-cupo-min="10">≥ 10</button>
+                  <button type="button" class="pill-btn mono-num" data-cupo-min="20">≥ 20</button>
                 </div>
                 <p class="param-desc">
                   Solo considera grupos que tengan al menos esta cantidad de lugares disponibles.
@@ -715,15 +998,29 @@
               <summary class="submenu-summary">
                 <span class="submenu-title">Ajuste avanzado de pesos</span>
                 <span class="submenu-right">
-                  <span id="badge-sub-pesos" class="submenu-badge" hidden>•</span>
-                  <span class="submenu-chevron" aria-hidden="true">▸</span>
+                  <span id="badge-sub-pesos" class="submenu-badge" hidden>Personalizado</span>
+                  <svg
+                    class="submenu-chevron"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
                 </span>
               </summary>
               <div class="submenu-body">
                 <div class="sliders-stack">
                   <div class="slider-row">
-                    <label for="peso-dias-libres" class="field-label">
-                      PESO DÍAS LIBRES <span id="val-peso-dias-libres" class="mono-val">20</span>
+                    <label for="peso-dias-libres" class="field-label slider-label">
+                      <span>Peso días libres</span>
+                      <span id="val-peso-dias-libres" class="mono-val">20</span>
                     </label>
                     <input id="peso-dias-libres" type="range" min="0" max="50" step="1" value="20" />
                     <p class="param-desc">
@@ -731,8 +1028,9 @@
                     </p>
                   </div>
                   <div class="slider-row">
-                    <label for="peso-huecos" class="field-label">
-                      PENALIZAR HUECOS <span id="val-peso-huecos" class="mono-val">10</span>
+                    <label for="peso-huecos" class="field-label slider-label">
+                      <span>Penalizar huecos</span>
+                      <span id="val-peso-huecos" class="mono-val">10</span>
                     </label>
                     <input id="peso-huecos" type="range" min="0" max="50" step="1" value="10" />
                     <p class="param-desc">
@@ -740,8 +1038,9 @@
                     </p>
                   </div>
                   <div class="slider-row">
-                    <label for="peso-rango" class="field-label">
-                      FUERA DE TURNO <span id="val-peso-rango" class="mono-val">10</span>
+                    <label for="peso-rango" class="field-label slider-label">
+                      <span>Fuera de turno</span>
+                      <span id="val-peso-rango" class="mono-val">10</span>
                     </label>
                     <input id="peso-rango" type="range" min="0" max="50" step="1" value="10" />
                     <p class="param-desc">
@@ -749,19 +1048,20 @@
                     </p>
                   </div>
                   <div class="slider-row">
-                    <label for="peso-concentracion" class="field-label">
-                      CONCENTRACIÓN DIARIA <span id="val-peso-concentracion" class="mono-val">8</span>
+                    <label for="peso-concentracion" class="field-label slider-label">
+                      <span>Concentración diaria</span>
+                      <span id="val-peso-concentracion" class="mono-val">8</span>
                     </label>
                     <input id="peso-concentracion" type="range" min="0" max="50" step="1" value="8" />
                     <p class="param-desc">
-                      Premia días con 3+ materias y penaliza días sueltos con solo 1 o 2 clases (0 desactiva).
+                      Premia días con 3 o más materias y penaliza días sueltos con 1 o 2 clases (0 desactiva).
                     </p>
                   </div>
                 </div>
 
                 <div class="field-group advanced-group">
                   <label for="pref-max-combinaciones" class="field-label">
-                    LÍMITE DE COMBINACIONES EVALUADAS
+                    Límite de combinaciones evaluadas
                   </label>
                   <select id="pref-max-combinaciones" class="select-control">
                     <option value="5000">5,000 combinaciones</option>
@@ -770,22 +1070,22 @@
                     <option value="50000">50,000 combinaciones</option>
                   </select>
                   <p class="param-desc">
-                    Tope de horarios válidos a evaluar; aumentarlo amplía la búsqueda con muchas materias a costa de más tiempo.
+                    Tope de horarios válidos a evaluar; aumentarlo amplía la búsqueda a costa de más tiempo.
                   </p>
                 </div>
               </div>
             </details>
+          </div>
 
-            <div class="custom-modal-footer">
-              <button id="btn-aplicar-avanzados" type="button" class="btn-primary-swiss">
-                Listo
-              </button>
-            </div>
+          <div class="custom-modal-footer">
+            <button id="btn-aplicar-avanzados" type="button" class="btn-primary">
+              Listo
+            </button>
           </div>
         </div>
       </dialog>
 
-      <!-- Modal de Guía Rápida -->
+      <!-- Modal de guía rápida -->
       <dialog
         id="modal-ayuda-rapida"
         class="custom-modal is-compact"
@@ -794,39 +1094,52 @@
         <div class="custom-modal-shell">
           <div class="custom-modal-head">
             <div>
-              <span class="mono-overline">GUÍA DE USO</span>
               <h2 id="modal-ayuda-titulo" class="custom-modal-title">Cómo funciona el recomendador</h2>
+              <p class="custom-modal-sub">Guía rápida en tres pasos</p>
             </div>
             <button
               id="btn-cerrar-modal-ayuda"
               type="button"
-              class="btn-outline btn-xs"
+              class="btn-secondary btn-icon"
               aria-label="Cerrar guía rápida"
             >
-              ×
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
             </button>
           </div>
 
           <div class="custom-modal-body">
             <div class="help-steps-list">
               <article class="help-step-card">
-                <span class="mono-overline">01 · MATERIAS</span>
-                <p>Selecciona tus asignaturas completas o expande grupos específicos en el panel de materias. En <strong>Modo Personalizado</strong> puedes crear o importar tus propios horarios.</p>
+                <h3 class="help-step-title">1. Elige tus materias</h3>
+                <p>Selecciona asignaturas completas o expande grupos específicos desde el panel lateral. En <strong>Modo personalizado</strong> puedes capturar o importar tus propios horarios.</p>
               </article>
               <article class="help-step-card">
-                <span class="mono-overline">02 · AJUSTES Y PUNTAJE</span>
-                <p>Elige tu prioridad principal, días y rango horario. Las combinaciones se ordenan automáticamente premiando días libres/concentrados y evitando horas muertas o clases fuera de turno.</p>
+                <h3 class="help-step-title">2. Define prioridad y horario</h3>
+                <p>Ajusta tu prioridad principal, días permitidos y rango de horas. Las combinaciones se ordenan premiando días libres o concentrados y evitando horas muertas.</p>
               </article>
               <article class="help-step-card">
-                <span class="mono-overline">03 · GRILLA Y MODOS</span>
-                <p>Haz clic en cualquier bloque del horario semanal para ver salón y docente, cambia al modo <strong>Manual</strong> para comparar grupos o exporta en PDF / PNG. Desde la esquina superior izquierda alternas entre <strong>FES Aragón</strong> y <strong>Modo Personalizado</strong>.</p>
+                <h3 class="help-step-title">3. Compara y exporta</h3>
+                <p>Recorre las tarjetas recomendadas observando las 6 barras semanales, haz clic en cualquier bloque del horario para ver salón y docente, cambia a <strong>Manual</strong> o exporta en PDF y PNG.</p>
               </article>
             </div>
           </div>
         </div>
       </dialog>
 
-      <!-- Editor modal desacoplado para Modo Personalizado -->
+      <!-- Editor modal desacoplado para Modo personalizado -->
       <dialog
         id="modal-editor-personalizado"
         class="custom-modal"
@@ -835,16 +1148,29 @@
         <div class="custom-modal-shell">
           <div class="custom-modal-head">
             <div>
-              <span class="mono-overline">MODO PERSONALIZADO</span>
               <h2 id="modal-editor-titulo" class="custom-modal-title">Agregar materia o grupo</h2>
+              <p class="custom-modal-sub">Modo personalizado · guardado local en tu navegador</p>
             </div>
             <button
               id="btn-cerrar-modal-editor"
               type="button"
-              class="btn-outline btn-xs"
+              class="btn-secondary btn-icon"
               aria-label="Cerrar editor"
             >
-              ×
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
             </button>
           </div>
 
@@ -854,6 +1180,7 @@
               type="button"
               role="tab"
               aria-selected="true"
+              aria-controls="panel-modal-formulario"
               data-modal-tab="formulario"
               class="custom-modal-tab is-active"
             >
@@ -864,116 +1191,128 @@
               type="button"
               role="tab"
               aria-selected="false"
+              aria-controls="panel-modal-importar"
               data-modal-tab="importar"
               class="custom-modal-tab"
             >
-              Pegado rápido / JSON
+              Pegado rápido o JSON
             </button>
           </div>
 
-          <div id="panel-modal-formulario" class="custom-modal-body" role="tabpanel">
+          <div
+            id="panel-modal-formulario"
+            class="custom-modal-body"
+            role="tabpanel"
+            aria-labelledby="tab-modal-formulario"
+          >
             <form id="form-materia-personalizada" class="custom-form">
               <input id="custom-input-id" type="hidden" value="" />
 
               <div class="custom-form-grid">
                 <div class="field-group custom-span-2">
-                  <label for="custom-input-materia" class="field-label">NOMBRE DE LA ASIGNATURA *</label>
+                  <label for="custom-input-materia" class="field-label">Nombre de la asignatura *</label>
                   <input
                     id="custom-input-materia"
                     type="text"
                     list="datalist-materias-custom"
                     class="input-control"
-                    placeholder="Ej. Cálculo Vectorial, Inglés B2, Trabajo..."
+                    placeholder="Cálculo vectorial, Inglés B2, Trabajo"
                     required
                   />
                   <datalist id="datalist-materias-custom"></datalist>
                 </div>
 
                 <div class="field-group">
-                  <label for="custom-input-grupo" class="field-label">GRUPO / OPCIÓN</label>
+                  <label for="custom-input-grupo" class="field-label">Grupo u opción</label>
                   <input
                     id="custom-input-grupo"
                     type="text"
-                    class="input-control"
+                    class="input-control mono-num"
                     value="G1"
-                    placeholder="Ej. G1, A, 1557"
+                    placeholder="G1, A, 1557"
                   />
                 </div>
 
                 <div class="field-group">
-                  <label for="custom-input-clave" class="field-label">CLAVE (OPCIONAL)</label>
+                  <label for="custom-input-clave" class="field-label">Clave (opcional)</label>
                   <input
                     id="custom-input-clave"
                     type="text"
-                    class="input-control"
-                    placeholder="Auto (USR_...)"
+                    class="input-control mono-num"
+                    placeholder="Automática (USR_...)"
                   />
                 </div>
 
                 <div class="field-group">
-                  <label for="custom-input-modalidad" class="field-label">MODALIDAD</label>
+                  <label for="custom-input-modalidad" class="field-label">Modalidad</label>
                   <select id="custom-input-modalidad" class="select-control">
-                    <option value="PRESENCIAL">PRESENCIAL</option>
-                    <option value="A DISTANCIA">A DISTANCIA</option>
-                    <option value="HIBRIDO">HÍBRIDO</option>
-                    <option value="SEMIPRESENCIAL">SEMIPRESENCIAL</option>
+                    <option value="PRESENCIAL">Presencial</option>
+                    <option value="A DISTANCIA">A distancia</option>
+                    <option value="HIBRIDO">Híbrido</option>
+                    <option value="SEMIPRESENCIAL">Semipresencial</option>
                   </select>
                 </div>
 
                 <div class="field-group">
-                  <label for="custom-input-salon" class="field-label">SALÓN / LUGAR</label>
+                  <label for="custom-input-salon" class="field-label">Salón o lugar</label>
                   <input
                     id="custom-input-salon"
                     type="text"
                     class="input-control"
-                    placeholder="Ej. A204, VIRTUAL"
+                    placeholder="A204 o Virtual"
                   />
                 </div>
 
                 <div class="field-group custom-span-2">
-                  <label for="custom-input-profesor" class="field-label">DOCENTE O NOTA (OPCIONAL)</label>
+                  <label for="custom-input-profesor" class="field-label">Docente o nota (opcional)</label>
                   <input
                     id="custom-input-profesor"
                     type="text"
                     class="input-control"
-                    placeholder="Ej. Dra. Ruiz o Bloque laboral"
+                    placeholder="Dra. Ruiz o Bloque laboral"
                   />
                 </div>
               </div>
 
               <div class="custom-franjas-section">
                 <div class="custom-franjas-head">
-                  <span class="field-label">DÍAS Y HORARIO</span>
-                  <button id="btn-agregar-franja" type="button" class="btn-outline btn-xs">
-                    + Añadir otra franja
+                  <span class="field-label">Días y horario</span>
+                  <button id="btn-agregar-franja" type="button" class="btn-secondary btn-xs">
+                    Añadir franja
                   </button>
                 </div>
                 <div id="custom-franjas-lista" class="custom-franjas-lista"></div>
               </div>
 
-              <div id="custom-form-error" class="custom-feedback is-error" hidden></div>
+              <div id="custom-form-error" class="custom-feedback is-error" role="alert" aria-live="assertive" hidden></div>
 
               <div class="custom-modal-footer">
-                <button id="btn-cancelar-modal-custom" type="button" class="btn-outline">
+                <button id="btn-cancelar-modal-custom" type="button" class="btn-secondary">
                   Cancelar
                 </button>
-                <button id="btn-guardar-materia-custom" type="submit" class="btn-primary-swiss">
+                <button id="btn-guardar-materia-custom" type="submit" class="btn-primary">
                   Guardar materia
                 </button>
               </div>
             </form>
           </div>
 
-          <div id="panel-modal-importar" class="custom-modal-body" role="tabpanel" hidden>
+          <div
+            id="panel-modal-importar"
+            class="custom-modal-body"
+            role="tabpanel"
+            aria-labelledby="tab-modal-importar"
+            hidden
+          >
             <div class="field-group">
               <label for="custom-textarea-pegar" class="field-label">
-                PEGADO RÁPIDO POR LÍNEAS (MATERIA | GRUPO | DÍAS HH:MM-HH:MM | MODALIDAD | DOCENTE | SALÓN)
+                Pegado rápido por líneas (Materia | Grupo | Días HH:MM-HH:MM | Modalidad | Docente | Salón)
               </label>
               <textarea
                 id="custom-textarea-pegar"
                 class="input-control custom-textarea"
                 rows="6"
-                placeholder="Cálculo Vectorial | G1 | LU MI VI 07:00-09:00 | PRESENCIAL | Dra. Ruiz | B204&#10;Inglés B2 | T1 | MA 06:00-07:30, JU 06:00-07:30 | A DISTANCIA&#10;Trabajo | FIJO | SA 09:00-14:00 | PRESENCIAL"
+                placeholder="Cálculo vectorial | G1 | LU MI VI 07:00-09:00 | PRESENCIAL | Dra. Ruiz | B204&#10;Inglés B2 | T1 | MA 06:00-07:30, JU 06:00-07:30 | A DISTANCIA&#10;Trabajo | FIJO | SA 09:00-14:00 | PRESENCIAL"
               ></textarea>
             </div>
 
@@ -983,7 +1322,7 @@
             </label>
 
             <div class="custom-import-actions">
-              <button id="btn-aplicar-pegado" type="button" class="btn-primary-swiss">
+              <button id="btn-aplicar-pegado" type="button" class="btn-primary">
                 Agregar desde texto
               </button>
               <input
@@ -992,12 +1331,12 @@
                 accept=".json,application/json"
                 hidden
               />
-              <button id="btn-cargar-archivo-json" type="button" class="btn-outline">
-                Importar archivo .json
+              <button id="btn-cargar-archivo-json" type="button" class="btn-secondary">
+                Importar archivo JSON
               </button>
             </div>
 
-            <div id="custom-import-feedback" class="custom-feedback" hidden></div>
+            <div id="custom-import-feedback" class="custom-feedback" role="alert" aria-live="assertive" hidden></div>
           </div>
         </div>
       </dialog>

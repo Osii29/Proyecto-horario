@@ -22,5 +22,13 @@
     "version": "1.0.0",
     "author": "Osiel Carapia",
     "updated": "2026-12-11T18:34:41Z"
+  },
+  {
+    "id": "rediseno-interfaz-v2",
+    "type": "feature",
+    "status": "completed",
+    "version": "1.0.0",
+    "author": "Osiel Carapia",
+    "updated": "2026-12-19T23:56:18Z"
   }
 ]

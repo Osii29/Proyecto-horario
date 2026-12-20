@@ -1,0 +1,67 @@
+{
+  "id": "rediseno-interfaz-v2",
+  "type": "feature",
+  "status": "completed",
+  "depth": "standard",
+  "version": "1.0.0",
+  "created": "2026-12-19T23:48:35Z",
+  "updated": "2026-12-19T23:56:18Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "Osiel Carapia"
+  },
+  "reviewers": [
+    {
+      "name": "Osiel Carapia",
+      "role": "author",
+      "status": "approved"
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": [
+    {
+      "reviewer": "Osiel Carapia",
+      "selfApproval": true,
+      "timestamp": "2026-12-19T23:48:35Z"
+    }
+  ],
+  "requiredApprovals": 1,
+  "specDependencies": [],
+  "relatedSpecs": [
+    "modo-horario-personalizado",
+    "simplificacion-ux-ajustes-avanzados",
+    "auditoria-pulido-codigo-ux"
+  ],
+  "evaluation": {
+    "spec": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Criteria Testability": 9,
+        "Criteria Completeness": 9,
+        "Design Coherence": 9,
+        "Task Coverage": 9
+      }
+    },
+    "implementation": {
+      "passed": true,
+      "iterations": 1,
+      "scores": {
+        "Spec Fidelity": 9,
+        "Accessibility (WCAG 2.2 AA)": 9,
+        "Behavior Preservation": 10,
+        "Test Coverage & Quality": 9
+      }
+    }
+  },
+  "metrics": {
+    "tasksTotal": 7,
+    "tasksCompleted": 7,
+    "acceptanceCriteriaTotal": 16,
+    "acceptanceCriteriaVerified": 16,
+    "filesModified": 11,
+    "insertions": 3549,
+    "deletions": 3541
+  }
+}

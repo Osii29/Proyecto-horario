@@ -11,31 +11,57 @@ import {
   esBloqueValido,
   estaGrupoSeleccionadoParaMateria,
   formatearEtiquetaSemestre,
-  minutosAHora,
   obtenerEtiquetaModalidad,
   obtenerPesoEnLineaRegistro,
   obtenerSemestreDeGrupo,
 } from "./scheduler.js";
 
 const PALETA_PISTAS = [
-  "#4f7ec8",
-  "#5fa87e",
-  "#d4945a",
-  "#8c7ae6",
-  "#4fa8a8",
-  "#c96f8f",
-  "#b8a356",
-  "#969697",
+  "#5B8DEF",
+  "#4CC38A",
+  "#D9944A",
+  "#9B87F5",
+  "#4BB5B5",
+  "#E07A9A",
+  "#C9B458",
+  "#94A3B8",
 ];
 
 const NOMBRES_DIAS = {
-  LU: "LUNES",
-  MA: "MARTES",
-  MI: "MIÉRCOLES",
-  JU: "JUEVES",
-  VI: "VIERNES",
-  SA: "SÁBADO",
+  LU: "Lunes",
+  MA: "Martes",
+  MI: "Miércoles",
+  JU: "Jueves",
+  VI: "Viernes",
+  SA: "Sábado",
 };
+
+const LETRAS_DIAS = {
+  LU: "L",
+  MA: "M",
+  MI: "M",
+  JU: "J",
+  VI: "V",
+  SA: "S",
+};
+
+const ICONO_ALERTA = (size = 12) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+
+const ICONO_CHEVRON_DER = (size = 14) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+
+const ICONO_CHEVRON_ABAJO = (size = 14) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+
+const ICONO_CHEVRON_ARRIBA = (size = 14) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>`;
+
+const ICONO_MAS_OPCIONES = (size = 16) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>`;
+
+const ICONO_CALENDARIO = (size = 24) =>
+  `<svg class="grilla-empty-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/><line x1="15" y1="10" x2="15" y2="20"/></svg>`;
 
 /**
  * Escapa caracteres especiales para inserción segura en HTML.
@@ -162,6 +188,51 @@ export function calcularCarrilesSolapados(bloquesDia = []) {
   return resultado;
 }
 
+/**
+ * Calcula la carga diaria para el mini-indicador de 6 barras (L M M J V S).
+ */
+function calcularBarrasSemanales(registros = []) {
+  const porDia = new Map(DIAS_SEMANA.map((d) => [d, []]));
+  for (const reg of registros || []) {
+    for (const bloque of reg.bloques || []) {
+      if (esBloqueValido(bloque) && porDia.has(bloque.dia)) {
+        porDia.get(bloque.dia).push({ ...bloque, registro: reg });
+      }
+    }
+  }
+
+  return DIAS_SEMANA.map((dia) => {
+    const items = porDia.get(dia) || [];
+    const total = items.length;
+    let tieneChoque = false;
+    for (let i = 0; i < total; i += 1) {
+      for (let j = i + 1; j < total; j += 1) {
+        if (
+          items[i].inicio_min < items[j].fin_min &&
+          items[j].inicio_min < items[i].fin_min
+        ) {
+          tieneChoque = true;
+          break;
+        }
+      }
+      if (tieneChoque) break;
+    }
+
+    const soloEnLinea =
+      total > 0 && items.every((b) => esBloqueEnLinea(b, b.registro));
+    const alturaPct = total === 0 ? 0 : total === 1 ? 38 : total === 2 ? 68 : 100;
+
+    return {
+      dia,
+      letra: LETRAS_DIAS[dia],
+      bloques: total,
+      tieneChoque,
+      soloEnLinea,
+      alturaPct,
+    };
+  });
+}
+
 function formatearHorasCompactas(bloques = []) {
   if (!Array.isArray(bloques) || bloques.length === 0) {
     return "Sin horario asignado";
@@ -169,6 +240,20 @@ function formatearHorasCompactas(bloques = []) {
   return bloques
     .map((b) => `${b.dia} ${b.hora_texto || ""}`.trim())
     .join(" · ");
+}
+
+function formatearModalidadLabel(registro) {
+  const raw = String(obtenerEtiquetaModalidad(registro) || "").trim();
+  const mapa = {
+    PRESENCIAL: "Presencial",
+    "A DISTANCIA": "A distancia",
+    "EN LÍNEA": "En línea",
+    "EN LINEA": "En línea",
+    HIBRIDO: "Híbrido",
+    HÍBRIDO: "Híbrido",
+    SEMIPRESENCIAL: "Semipresencial",
+  };
+  return mapa[raw.toUpperCase()] || raw || "Presencial";
 }
 
 /**
@@ -210,7 +295,7 @@ export function renderizarSelectDatasets(
 }
 
 /**
- * Pobla el menú desplegable de semestres (deducidos del código de grupo) en `01 MATERIAS`.
+ * Pobla el menú desplegable de semestres (deducidos del código de grupo).
  */
 export function renderizarSelectSemestres(
   selectEl,
@@ -327,7 +412,9 @@ function renderizarAccionesFilaCatalogo(registro, { esModoPersonalizado, permiti
 
   return `
     <details class="row-actions-menu">
-      <summary class="row-actions-trigger" title="Opciones de grupo y docente" aria-label="Opciones">···</summary>
+      <summary class="row-actions-trigger" title="Opciones de grupo y docente" aria-label="Opciones">${ICONO_MAS_OPCIONES(
+        16
+      )}</summary>
       <div class="row-actions-popover">
         ${accionesPersonalizadas}
         ${accionCopiar}
@@ -352,11 +439,11 @@ function renderizarAccionesFilaCatalogo(registro, { esModoPersonalizado, permiti
 function renderizarEstadoVacioPersonalizado() {
   return `
     <div class="rec-empty-cell custom-empty-state">
-      <p class="custom-empty-title">Aún no tienes materias en tu horario personalizado.</p>
+      <p class="custom-empty-title">Aún no tienes materias en tu horario personalizado</p>
       <p class="custom-empty-hint">Agrega tus propias clases, pega texto rápido o copia grupos desde FES Aragón.</p>
       <div class="custom-empty-actions">
-        <button type="button" class="btn-outline btn-xs" data-abrir-modal-personalizado="formulario">+ Agregar materia</button>
-        <button type="button" class="btn-outline btn-xs" data-abrir-modal-personalizado="importar">Pegar o importar</button>
+        <button type="button" class="btn-secondary btn-xs" data-abrir-modal-personalizado="formulario">Agregar materia</button>
+        <button type="button" class="btn-secondary btn-xs" data-abrir-modal-personalizado="importar">Pegar o importar</button>
       </div>
     </div>
   `;
@@ -409,7 +496,7 @@ export function renderizarCatalogoMaterias(
         gruposEspecificos.length > 0;
       const etiquetaGruposElegidos = tieneGruposEspecificos
         ? gruposEspecificos.length === 1
-          ? `GPO ${gruposEspecificos[0]}`
+          ? `Gpo ${gruposEspecificos[0]}`
           : `${gruposEspecificos.length}/${item.totalGrupos} gpos`
         : "";
       const estaExpandida = materiasExpandidas.has(item.clave);
@@ -439,7 +526,7 @@ export function renderizarCatalogoMaterias(
                 const mostrarCupo = !esModoPersonalizado || tieneCupoNum;
                 const sinCupo = g.cupo === 0;
                 const esNoPresencial = obtenerPesoEnLineaRegistro(g) > 0;
-                const etiquetaModalidad = obtenerEtiquetaModalidad(g);
+                const etiquetaModalidad = formatearModalidadLabel(g);
                 return `
                   <div class="group-mini-card ${grupoSel ? "is-selected" : ""}">
                     <div class="group-mini-head">
@@ -453,7 +540,7 @@ export function renderizarCatalogoMaterias(
                         <span class="subject-check" aria-hidden="true">${
                           grupoSel ? "✓" : ""
                         }</span>
-                        <span>GPO ${escapeHtml(g.grupo)}</span>
+                        <span class="mono-num">Grupo ${escapeHtml(g.grupo)}</span>
                       </button>
                       ${renderizarAccionesFilaCatalogo(g, {
                         esModoPersonalizado,
@@ -465,7 +552,7 @@ export function renderizarCatalogoMaterias(
                         esNoPresencial ? "is-online" : ""
                       }">${escapeHtml(etiquetaModalidad)}</span>
                       <span class="group-meta-pill">${escapeHtml(
-                        g.salon || "S/S"
+                        g.salon || "Sin salón"
                       )}</span>
                       ${
                         mostrarCupo
@@ -503,28 +590,28 @@ export function renderizarCatalogoMaterias(
               <div class="subject-content">
                 <span class="subject-title">${escapeHtml(item.materia)}</span>
                 <span class="subject-meta-line">
-                  <span>CLAVE ${escapeHtml(item.clave)}</span>
+                  <span class="mono-num">Clave ${escapeHtml(item.clave)}</span>
                   ${
                     semTexto
-                      ? `<span>·</span><span class="semester-mini-tag">${escapeHtml(
+                      ? `<span aria-hidden="true">·</span><span class="semester-mini-tag">${escapeHtml(
                           semTexto
                         )}</span>`
                       : ""
                   }
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>${item.totalGrupos} ${
         item.totalGrupos === 1 ? "grupo" : "grupos"
       }</span>
                   ${
                     etiquetaGruposElegidos
-                      ? `<span class="group-meta-pill">${escapeHtml(
+                      ? `<span class="group-meta-pill mono-num">${escapeHtml(
                           etiquetaGruposElegidos
                         )}</span>`
                       : ""
                   }
                   ${
                     tieneEnLinea
-                      ? `<span class="group-meta-pill is-online">EN LÍNEA</span>`
+                      ? `<span class="group-meta-pill is-online">En línea</span>`
                       : ""
                   }
                 </span>
@@ -537,7 +624,8 @@ export function renderizarCatalogoMaterias(
               aria-expanded="${estaExpandida}"
               title="Ver grupos de ${escapeHtml(item.materia)}"
             >
-              ${estaExpandida ? "Ocultar ▲" : "Grupos ▼"}
+              <span>${estaExpandida ? "Ocultar" : "Grupos"}</span>
+              ${estaExpandida ? ICONO_CHEVRON_ARRIBA(14) : ICONO_CHEVRON_ABAJO(14)}
             </button>
           </div>
           ${gruposHtml}
@@ -616,7 +704,7 @@ export function renderizarCatalogoPorGrupo(
                 const mostrarCupo = !esModoPersonalizado || tieneCupoNum;
                 const sinCupo = r.cupo === 0;
                 const esNoPresencial = obtenerPesoEnLineaRegistro(r) > 0;
-                const etiquetaModalidad = obtenerEtiquetaModalidad(r);
+                const etiquetaModalidad = formatearModalidadLabel(r);
                 return `
                   <div class="group-subject-card ${
                     estaSeleccionada ? "is-selected" : ""
@@ -637,9 +725,9 @@ export function renderizarCatalogoPorGrupo(
                             r.materia || clave
                           )}</span>
                           <div class="group-meta-pills">
-                            <span class="group-meta-pill">CLV ${escapeHtml(clave)}</span>
+                            <span class="group-meta-pill mono-num">${escapeHtml(clave)}</span>
                             <span class="group-meta-pill">${escapeHtml(
-                              r.salon || "S/S"
+                              r.salon || "Sin salón"
                             )}</span>
                             ${
                               mostrarCupo
@@ -691,23 +779,25 @@ export function renderizarCatalogoPorGrupo(
               data-expand-grupo="${escapeHtml(item.grupo)}"
               aria-expanded="${estaExpandido}"
             >
-              <span class="group-expand-arrow" aria-hidden="true">▸</span>
+              <span class="group-expand-arrow" aria-hidden="true">${ICONO_CHEVRON_DER(
+                14
+              )}</span>
               <div class="group-head-text">
-                <span class="group-head-title">Grupo ${escapeHtml(item.grupo)}</span>
+                <span class="group-head-title mono-num">Grupo ${escapeHtml(item.grupo)}</span>
                 <span class="group-head-meta">
                   ${
                     semBadge
-                      ? `<span class="semester-mini-tag">${escapeHtml(semBadge)}</span><span>·</span>`
+                      ? `<span class="semester-mini-tag">${escapeHtml(semBadge)}</span><span aria-hidden="true">·</span>`
                       : ""
                   }<span>${item.totalMaterias} ${
         item.totalMaterias === 1 ? "materia" : "materias"
       }</span>${
         elegidasCount > 0
-          ? `<span>·</span><span>${elegidasCount}/${item.totalMaterias} elegidas</span>`
+          ? `<span aria-hidden="true">·</span><span>${elegidasCount}/${item.totalMaterias} elegidas</span>`
           : ""
       }${
         grupoTieneEnLinea
-          ? `<span class="group-meta-pill is-online">EN LÍNEA</span>`
+          ? `<span class="group-meta-pill is-online">En línea</span>`
           : ""
       }
                 </span>
@@ -725,7 +815,7 @@ export function renderizarCatalogoPorGrupo(
                   : "Elegir todas las materias de este grupo"
               }"
             >
-              ${todasElegidas ? "✓ Quitar grupo" : "+ Elegir todas"}
+              ${todasElegidas ? "✓ Quitar grupo" : "Elegir todas"}
             </button>
           </div>
           ${materiasHtml}
@@ -750,7 +840,7 @@ export function renderizarMateriasSeleccionadas(
 
   if (contadorEl) {
     contadorEl.textContent = `${seleccionadas.length} ${
-      seleccionadas.length === 1 ? "SELECCIONADA" : "SELECCIONADAS"
+      seleccionadas.length === 1 ? "seleccionada" : "seleccionadas"
     }`;
   }
 
@@ -776,7 +866,7 @@ export function renderizarMateriasSeleccionadas(
           ? `<span class="chip-groups-tag" title="${escapeHtml(
               `Grupos elegidos: ${gpos.join(", ")}`
             )}">${escapeHtml(
-              gpos.length <= 2 ? `GPO ${gpos.join(", ")}` : `${gpos.length} GPOS`
+              gpos.length <= 2 ? `GPO ${gpos.join(", ")}` : `${gpos.length} gpos`
             )}</span>`
           : "";
       return `
@@ -784,7 +874,7 @@ export function renderizarMateriasSeleccionadas(
           <span class="chip-color-dot" style="--chip-color:${escapeHtml(
             color
           )}" aria-hidden="true"></span>
-          <span>${escapeHtml(clave)} · ${escapeHtml(nombre)}</span>
+          <span><span class="mono-num">${escapeHtml(clave)}</span> · ${escapeHtml(nombre)}</span>
           ${tagGrupos}
           <button
             type="button"
@@ -801,7 +891,7 @@ export function renderizarMateriasSeleccionadas(
 }
 
 /**
- * Renderiza el diagnóstico de conflictos cuando no hay combinaciones válidas (RF-REC-05).
+ * Renderiza el diagnóstico de conflictos cuando no hay combinaciones válidas.
  */
 export function renderizarDiagnostico(contenedor, diagnostico) {
   if (!contenedor) {
@@ -834,16 +924,16 @@ export function renderizarDiagnostico(contenedor, diagnostico) {
     <div class="diag-actions">
       ${
         maxSolap > 0
-          ? `<button type="button" class="btn-solid" data-action="activar-tolerancia" data-minutos="${maxSolap}">Activar tolerancia de ${maxSolap} min</button>`
+          ? `<button type="button" class="btn-primary btn-sm" data-action="activar-tolerancia" data-minutos="${maxSolap}">Activar tolerancia de ${maxSolap} min</button>`
           : ""
       }
-      <button type="button" class="btn-outline" data-action="limpiar-filtros-diag">Restablecer filtros</button>
+      <button type="button" class="btn-secondary btn-sm" data-action="limpiar-filtros-diag">Restablecer filtros</button>
     </div>
   `;
 }
 
 /**
- * Renderiza las tarjetas de recomendaciones en retícula de 3 columnas (RF-VIS-01).
+ * Renderiza el carril horizontal de recomendaciones con mini-indicador de 6 barras (L M M J V S).
  */
 export function renderizarRecomendaciones(
   contenedor,
@@ -868,7 +958,7 @@ export function renderizarRecomendaciones(
 
   if (!resultado) {
     if (telemetryEl) {
-      telemetryEl.textContent = "ESPERANDO SELECCIÓN";
+      telemetryEl.textContent = "Sin selección";
     }
     if (footerEl) {
       footerEl.hidden = true;
@@ -881,7 +971,7 @@ export function renderizarRecomendaciones(
       : "Elige tus materias para empezar";
     const descOnboarding = sinMateriasPropias
       ? "Agrega tus asignaturas y grupos o copia materias desde FES Aragón para generar combinaciones sin choques."
-      : "Marca las asignaturas que deseas cursar en el panel de materias para calcular combinaciones al instante.";
+      : "Marca las asignaturas que deseas cursar en el panel lateral para ver opciones recomendadas arriba de la semana.";
 
     contenedor.innerHTML = `
       <div class="empty-onboarding-compact">
@@ -892,8 +982,8 @@ export function renderizarRecomendaciones(
         <div class="empty-onboarding-actions">
           ${
             sinMateriasPropias
-              ? `<button type="button" class="btn-primary-swiss" data-action="abrir-editor-personalizado">+ Agregar materia</button>`
-              : `<button type="button" class="btn-primary-swiss" data-action="enfocar-busqueda">Elegir materias →</button>`
+              ? `<button type="button" class="btn-primary" data-action="abrir-editor-personalizado">Agregar materia</button>`
+              : `<button type="button" class="btn-primary" data-action="enfocar-busqueda">Elegir materias</button>`
           }
         </div>
       </div>
@@ -904,9 +994,9 @@ export function renderizarRecomendaciones(
   const { recomendaciones = [], estadisticas = {} } = resultado;
   if (telemetryEl) {
     const sufijoLimite = estadisticas.limiteAlcanzado ? " (tope alcanzado)" : "";
-    telemetryEl.textContent = `${estadisticas.combinacionesValidas ?? 0} VÁLIDAS · ${
+    telemetryEl.textContent = `${estadisticas.combinacionesValidas ?? 0} válidas · ${
       estadisticas.tiempoMs ?? 0
-    } MS${sufijoLimite}`;
+    } ms${sufijoLimite}`;
   }
 
   if (recomendaciones.length === 0) {
@@ -937,10 +1027,19 @@ export function renderizarRecomendaciones(
 
   contenedor.innerHTML = visibles
     .map((rec, idx) => {
-      const indiceStr = String(idx + 1).padStart(2, "0");
+      const posicion = idx + 1;
       const isActive = rec.id === recomendacionActivaId;
       const isBest = idx === 0;
       const m = rec.metricas;
+      const barras = calcularBarrasSemanales(rec.registros);
+      const resumenBarras = barras
+        .map(
+          (b) =>
+            `${NOMBRES_DIAS[b.dia]} ${b.bloques} ${b.bloques === 1 ? "clase" : "clases"}${
+              b.tieneChoque ? " con choque" : ""
+            }`
+        )
+        .join(", ");
 
       const partesEnLinea = [];
       if ((m.materiasEnLinea || 0) > 0) {
@@ -952,22 +1051,47 @@ export function renderizarRecomendaciones(
         );
       }
       const badgeChoqueHtml = rec.tieneSolapamiento
-        ? `<span class="rec-overlap-badge">⚠ ${m.totalChoques} ${
+        ? `<span class="rec-overlap-badge">${ICONO_ALERTA(12)}<span>${m.totalChoques} ${
             m.totalChoques === 1 ? "choque" : "choques"
-          } · ${m.totalMinutosSolapamiento} min</span>`
+          } · ${m.totalMinutosSolapamiento}m</span></span>`
         : mostrarBadgeLimpio
-        ? `<span class="rec-clean-badge">SIN CHOQUES</span>`
+        ? `<span class="rec-clean-badge">Sin choques</span>`
         : "";
       const badgeEnLineaHtml =
         partesEnLinea.length > 0
-          ? `<span class="rec-online-badge">◆ ${escapeHtml(
-              partesEnLinea.join(" · ")
-            )}</span>`
+          ? `<span class="rec-online-badge">${escapeHtml(partesEnLinea.join(" · "))}</span>`
           : "";
       const badgesRowHtml =
         badgeChoqueHtml || badgeEnLineaHtml
           ? `<div class="rec-badges-row">${badgeChoqueHtml}${badgeEnLineaHtml}</div>`
           : "";
+
+      const barrasHtml = `
+        <div class="rec-week-bars" role="img" aria-label="Carga semanal: ${escapeHtml(
+          resumenBarras
+        )}">
+          ${barras
+            .map((b) => {
+              const estadoClase = b.tieneChoque
+                ? "is-overlap"
+                : b.bloques === 0
+                ? "is-free"
+                : b.soloEnLinea
+                ? "is-busy is-online"
+                : "is-busy";
+              const estiloAltura = b.bloques > 0 ? `style="height:${b.alturaPct}%;"` : "";
+              return `
+                <div class="rec-week-bar-col">
+                  <div class="rec-week-bar-track">
+                    <span class="rec-week-bar-fill ${estadoClase}" ${estiloAltura}></span>
+                  </div>
+                  <span class="rec-week-bar-day" aria-hidden="true">${b.letra}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
 
       return `
         <button
@@ -975,22 +1099,24 @@ export function renderizarRecomendaciones(
           class="rec-card ${isActive ? "is-active" : ""} ${isBest ? "is-best" : ""}"
           style="--stagger-i:${idx};"
           data-seleccionar-rec="${escapeHtml(rec.id)}"
+          data-rec-posicion="${posicion}"
+          aria-pressed="${isActive}"
         >
           <div class="rec-card-top">
             <div class="rec-score-wrap">
               <span class="rec-score">${escapeHtml(rec.puntaje)}</span>
-              <span class="rec-score-label">PTS</span>
+              <span class="rec-score-label">pts</span>
             </div>
-            <div class="rec-index-wrap">
-              ${isBest ? `<span class="rec-best-badge">MEJOR OPCIÓN</span>` : ""}
-              ${isActive ? `<span class="rec-active-pill">EN VISTA</span>` : ""}
-              <span class="rec-index">${indiceStr}</span>
+            <div class="rec-status-wrap">
+              ${isBest ? `<span class="rec-best-badge">Mejor opción</span>` : ""}
+              ${isActive ? `<span class="rec-active-pill">En vista</span>` : ""}
             </div>
           </div>
 
+          ${barrasHtml}
           ${badgesRowHtml}
 
-          <div class="rec-kpi-grid">
+          <div class="rec-kpi-row">
             <div class="rec-kpi-cell">
               <span class="rec-kpi-val ${m.diasLibres >= 2 ? "is-good" : ""}">${
         m.diasLibres
@@ -1004,20 +1130,14 @@ export function renderizarRecomendaciones(
               <span class="rec-kpi-lbl">Huecos</span>
             </div>
             <div class="rec-kpi-cell" title="${escapeHtml(
-              `Máx. ${m.maxClasesEnUnDia ?? 0} mat./día · Prom. ${
-                m.promedioClasesPorDiaActivo ?? 0
-              }/día`
+              `Fuera de turno: ${m.minutosFueraRango} min · Máx. ${
+                m.maxClasesEnUnDia ?? 0
+              } materias/día`
             )}">
               <span class="rec-kpi-val ${
                 (m.diasConPocasClases ?? 0) === 0 ? "is-good" : "is-warn"
               }">${m.diasConPocasClases ?? 0}</span>
-              <span class="rec-kpi-lbl">Días 1–2 cls</span>
-            </div>
-            <div class="rec-kpi-cell">
-              <span class="rec-kpi-val ${m.minutosFueraRango > 0 ? "is-warn" : ""}">${
-        m.minutosFueraRango
-      }m</span>
-              <span class="rec-kpi-lbl">Fuera turno</span>
+              <span class="rec-kpi-lbl">1–2 clases</span>
             </div>
           </div>
 
@@ -1052,7 +1172,7 @@ export function renderizarRecomendaciones(
 }
 
 /**
- * Renderiza el panel de comparación manual para elegir grupo por grupo (RF-VIS-03).
+ * Renderiza el panel de comparación manual para elegir grupo por grupo.
  */
 export function renderizarComparadorManual(
   contenedor,
@@ -1103,14 +1223,14 @@ export function renderizarComparadorManual(
             class="select-control"
             data-manual-materia="${escapeHtml(clave)}"
           >
-            <option value="">— Sin seleccionar —</option>
+            <option value="">Sin seleccionar</option>
             ${opciones
               .map((op) => {
                 const opId = op.id || `${op.clv_materia}:${op.grupo}`;
                 const selected = opId === valorActivo ? "selected" : "";
-                return `<option value="${escapeHtml(opId)}" ${selected}>Gpo ${escapeHtml(
+                return `<option value="${escapeHtml(opId)}" ${selected}>Grupo ${escapeHtml(
                   op.grupo
-                )} · ${escapeHtml(op.profesor || "N/D")} (${escapeHtml(
+                )} · ${escapeHtml(op.profesor || "Sin docente")} (${escapeHtml(
                   formatearHorasCompactas(op.bloques)
                 )})</option>`;
               })
@@ -1141,7 +1261,7 @@ export function calcularRangoHoras(registros = []) {
 }
 
 /**
- * Renderiza la grilla semanal interactiva (LU-SA), advertencias, KPIs y leyenda imprimible (RF-VIS-02).
+ * Renderiza la grilla semanal interactiva (LU-SA), advertencias, KPIs y leyenda imprimible.
  */
 export function renderizarGrillaSemanal(
   contenedores,
@@ -1163,8 +1283,10 @@ export function renderizarGrillaSemanal(
   if (tituloEl) {
     tituloEl.textContent =
       registros.length > 0
-        ? `${registros.length} MATERIAS · ${horarioActivo.puntaje} PTS`
-        : "SIN HORARIO ACTIVO";
+        ? `${registros.length} ${registros.length === 1 ? "materia" : "materias"} · ${
+            horarioActivo.puntaje
+          } pts`
+        : "Sin horario activo";
   }
 
   if (kpisEl) {
@@ -1190,7 +1312,12 @@ export function renderizarGrillaSemanal(
     if (advertencias.length > 0) {
       bannerAdvertenciasEl.hidden = false;
       bannerAdvertenciasEl.innerHTML = advertencias
-        .map((adv) => `<div>⚠ ${escapeHtml(adv)}</div>`)
+        .map(
+          (adv) =>
+            `<div class="banner-adv-item">${ICONO_ALERTA(14)}<span>${escapeHtml(
+              adv
+            )}</span></div>`
+        )
         .join("");
     } else {
       bannerAdvertenciasEl.hidden = true;
@@ -1204,16 +1331,34 @@ export function renderizarGrillaSemanal(
 
   if (registros.length === 0) {
     grillaEl.classList?.remove("is-animating-blocks");
+    const minRef = 7;
+    const totalRef = 8; // 07:00–15:00 como vista previa serena
+    const pxRef = 44;
+    const alturaRef = totalRef * pxRef;
+    let marcasRef = "";
+    let lineasRef = "";
+    for (let h = 0; h < totalRef; h += 1) {
+      const topPx = h * pxRef;
+      const labelHora = `${String(minRef + h).padStart(2, "0")}:00`;
+      marcasRef += `<div class="grilla-hour-label" style="top:${topPx}px;height:${pxRef}px;">${labelHora}</div>`;
+      lineasRef += `<div class="grilla-hour-line" style="top:${topPx}px;height:${pxRef}px;"></div>`;
+    }
+
     grillaEl.innerHTML = `
-      <div class="grilla-empty-state">
-        <svg class="grilla-empty-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" stroke="currentColor" stroke-width="1.4" />
-          <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="1.4" />
-          <line x1="9" y1="9" x2="9" y2="20" stroke="currentColor" stroke-width="1.4" />
-          <line x1="15" y1="9" x2="15" y2="20" stroke="currentColor" stroke-width="1.4" />
-        </svg>
-        <span>Aquí aparecerá tu horario semanal interactivo de lunes a sábado al elegir materias o cargar una recomendación.</span>
-        <span class="grilla-empty-hint">CONSEJO: HAZ CLIC EN CUALQUIER BLOQUE PARA INSPECCIONAR DOCENTE, SALÓN Y EXCLUSIONES</span>
+      <div class="grilla-corner">Hora</div>
+      ${DIAS_SEMANA.map(
+        (d) => `<div class="grilla-day-header"><span>${NOMBRES_DIAS[d]}</span></div>`
+      ).join("")}
+      <div class="grilla-time-axis" style="height:${alturaRef}px;">${marcasRef}</div>
+      ${DIAS_SEMANA.map(
+        () => `<div class="grilla-day-col" style="height:${alturaRef}px;">${lineasRef}</div>`
+      ).join("")}
+      <div class="grilla-empty-overlay">
+        <div class="grilla-empty-card">
+          ${ICONO_CALENDARIO(24)}
+          <p class="grilla-empty-text">Tu horario semanal aparecerá aquí</p>
+          <p class="grilla-empty-hint">Selecciona materias en el panel izquierdo para comparar opciones y hacer clic en cada bloque.</p>
+        </div>
       </div>
     `;
     if (leyendaImpresionEl) {
@@ -1228,10 +1373,14 @@ export function renderizarGrillaSemanal(
   }
 
   const { minHora, maxHora } = calcularRangoHoras(registros);
-  const pxPorHora = 48;
   const totalHoras = Math.max(1, maxHora - minHora);
-  const alturaPx = totalHoras * pxPorHora;
+  const printPxPorHora = Math.max(22, Math.min(34, Math.floor(460 / totalHoras)));
   const inicioMinBase = minHora * 60;
+
+  grillaEl.style?.setProperty?.("--px-hora", "48px");
+  grillaEl.style?.setProperty?.("--px-hora-print", `${printPxPorHora}px`);
+
+  const alturaCss = `calc(${totalHoras} * var(--px-hora, 48px))`;
 
   const porDia = new Map(DIAS_SEMANA.map((d) => [d, []]));
   for (const reg of registros) {
@@ -1250,10 +1399,10 @@ export function renderizarGrillaSemanal(
   let marcasHorasHtml = "";
   let lineasHorizontalesHtml = "";
   for (let h = 0; h < totalHoras; h += 1) {
-    const topPx = h * pxPorHora;
     const labelHora = `${String(minHora + h).padStart(2, "0")}:00`;
-    marcasHorasHtml += `<div class="grilla-hour-label" style="top:${topPx}px;height:${pxPorHora}px;">${labelHora}</div>`;
-    lineasHorizontalesHtml += `<div class="grilla-hour-line" style="top:${topPx}px;height:${pxPorHora}px;"></div>`;
+    const estiloHora = `top:calc(${h} * var(--px-hora, 48px));height:var(--px-hora, 48px);`;
+    marcasHorasHtml += `<div class="grilla-hour-label" style="${estiloHora}">${labelHora}</div>`;
+    lineasHorizontalesHtml += `<div class="grilla-hour-line" style="${estiloHora}"></div>`;
   }
 
   let bloqueIdx = 0;
@@ -1261,13 +1410,19 @@ export function renderizarGrillaSemanal(
     const carriles = calcularCarrilesSolapados(porDia.get(dia));
     const bloquesHtml = carriles
       .map((item) => {
-        const top = ((item.inicio_min - inicioMinBase) / 60) * pxPorHora;
-        const height = Math.max(22, ((item.fin_min - item.inicio_min) / 60) * pxPorHora - 2);
+        const offsetHoras = (item.inicio_min - inicioMinBase) / 60;
+        const duracionHoras = (item.fin_min - item.inicio_min) / 60;
+        const topCss = `calc(${offsetHoras} * var(--px-hora, 48px))`;
+        const heightCss = `max(20px, calc(${duracionHoras} * var(--px-hora, 48px) - 2px))`;
         const widthPct = 100 / item.totalCols;
         const leftPct = item.colIndex * widthPct;
         const reg = item.registro;
         const isSelected = item.uid === bloqueInspectorId;
         const esEnLinea = esBloqueEnLinea(item, reg);
+        const ubicacion = esEnLinea ? "En línea" : reg.salon || "Sin salón";
+        const ariaDesc = `${reg.materia || reg.clv_materia}, grupo ${reg.grupo}, ${
+          NOMBRES_DIAS[dia]
+        } ${item.hora_texto}, ${ubicacion}${item.enChoque ? ", con traslape" : ""}`;
         const ordenBloque = bloqueIdx;
         bloqueIdx += 1;
 
@@ -1277,27 +1432,29 @@ export function renderizarGrillaSemanal(
             class="class-block ${item.enChoque ? "is-overlap" : ""} ${
           esEnLinea ? "is-online-block" : ""
         } ${isSelected ? "is-selected" : ""}"
-            style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px);--block-accent:${
+            style="top:${topCss};height:${heightCss};left:calc(${leftPct}% + 4px);width:calc(${widthPct}% - 8px);--block-accent:${
           item.color
         };--block-i:${ordenBloque};"
             data-inspeccionar-bloque="${escapeHtml(item.uid)}"
             data-registro-id="${escapeHtml(reg.id || `${reg.clv_materia}:${reg.grupo}`)}"
             data-clv-materia="${escapeHtml(reg.clv_materia || "")}"
+            aria-pressed="${isSelected}"
+            aria-label="${escapeHtml(ariaDesc)}"
           >
-            <span class="block-time">${item.enChoque ? "⚠ " : ""}${escapeHtml(
-          item.hora_texto
-        )}</span>
+            <span class="block-time">${
+              item.enChoque ? `${ICONO_ALERTA(12)}<span>Choque</span>` : ""
+            }<span>${escapeHtml(item.hora_texto)}</span></span>
             <span class="block-title">${escapeHtml(reg.materia || reg.clv_materia)}</span>
-            <span class="block-meta">Gpo ${escapeHtml(reg.grupo)} · ${
-          esEnLinea ? "EN LÍNEA" : escapeHtml(reg.salon || "S/S")
-        }</span>
+            <span class="block-meta"><span class="mono-num">Grupo ${escapeHtml(
+              reg.grupo
+            )}</span> · ${escapeHtml(ubicacion)}</span>
           </button>
         `;
       })
       .join("");
 
     return `
-      <div class="grilla-day-col" style="height:${alturaPx}px;">
+      <div class="grilla-day-col" style="height:${alturaCss};">
         ${lineasHorizontalesHtml}
         ${bloquesHtml}
       </div>
@@ -1315,22 +1472,22 @@ export function renderizarGrillaSemanal(
   }
 
   grillaEl.innerHTML = `
-    <div class="grilla-corner">HORA</div>
+    <div class="grilla-corner">Hora</div>
     ${DIAS_SEMANA.map((d) => {
       const bloquesDia = porDia.get(d) || [];
       const esLibre = bloquesDia.length === 0;
       const esSoloEnLineaDia =
         !esLibre && bloquesDia.every((b) => esBloqueEnLinea(b, b.registro));
       const pillDia = esLibre
-        ? `<span class="day-free-pill">LIBRE</span>`
+        ? `<span class="day-free-pill">Libre</span>`
         : esSoloEnLineaDia
-        ? `<span class="day-online-pill">EN LÍNEA</span>`
+        ? `<span class="day-online-pill">En línea</span>`
         : "";
       return `<div class="grilla-day-header ${esLibre ? "is-free-day" : ""}"><span>${
         NOMBRES_DIAS[d]
       }</span>${pillDia}</div>`;
     }).join("")}
-    <div class="grilla-time-axis" style="height:${alturaPx}px;">${marcasHorasHtml}</div>
+    <div class="grilla-time-axis" style="height:${alturaCss};">${marcasHorasHtml}</div>
     ${columnasDiasHtml}
   `;
 
@@ -1339,10 +1496,10 @@ export function renderizarGrillaSemanal(
       .map((r) => {
         const color = asignarColorMateria(r.clv_materia, mapaColores);
         return `
-          <div class="leyenda-item" style="border-left: 4px solid ${color};">
+          <div class="leyenda-item" style="border-left: 3px solid ${color}; padding-left: 8px;">
             <strong>${escapeHtml(r.clv_materia)} · ${escapeHtml(r.materia)}</strong><br />
-            Gpo ${escapeHtml(r.grupo)} · ${escapeHtml(r.profesor || "Sin profesor")}<br />
-            Salón: ${escapeHtml(r.salon || "S/S")} · ${escapeHtml(obtenerEtiquetaModalidad(r))}
+            Grupo ${escapeHtml(r.grupo)} · ${escapeHtml(r.profesor || "Sin docente")}<br />
+            Salón: ${escapeHtml(r.salon || "Sin salón")} · ${escapeHtml(formatearModalidadLabel(r))}
           </div>
         `;
       })
@@ -1377,19 +1534,19 @@ export function renderizarInspectorBloque(contenedor, registro, colorMateria = "
   contenedor.innerHTML = `
     <div class="inspector-bloque-info">
       <div class="inspector-bloque-title">
-        ${escapeHtml(registro.clv_materia)} · ${escapeHtml(registro.materia)} (Grupo ${escapeHtml(
-    registro.grupo
-  )})
+        <span class="mono-num">${escapeHtml(registro.clv_materia)}</span> · ${escapeHtml(
+    registro.materia
+  )} (<span class="mono-num">Grupo ${escapeHtml(registro.grupo)}</span>)
       </div>
       <div class="inspector-meta-pills">
         <span class="inspector-meta-pill">Docente: ${escapeHtml(
           registro.profesor || "N/D"
         )}</span>
         <span class="inspector-meta-pill">Salón: ${escapeHtml(
-          registro.salon || "S/S"
+          registro.salon || "Sin salón"
         )}</span>
         <span class="inspector-meta-pill">${escapeHtml(
-          obtenerEtiquetaModalidad(registro)
+          formatearModalidadLabel(registro)
         )}</span>
         <span class="inspector-meta-pill">${escapeHtml(cupoTxt)}</span>
       </div>
@@ -1400,66 +1557,71 @@ export function renderizarInspectorBloque(contenedor, registro, colorMateria = "
     <div class="inspector-bloque-actions">
       ${
         registro.profesor
-          ? `<button type="button" class="btn-outline btn-xs" data-excluir-profesor="${escapeHtml(
+          ? `<button type="button" class="btn-secondary btn-xs" data-excluir-profesor="${escapeHtml(
               registro.profesor
             )}">Excluir profesor</button>`
           : ""
       }
-      <button type="button" class="btn-outline btn-xs" data-excluir-grupo="${escapeHtml(
+      <button type="button" class="btn-secondary btn-xs" data-excluir-grupo="${escapeHtml(
         `${registro.clv_materia}:${registro.grupo}`
       )}">Excluir este grupo</button>
-      <button type="button" class="btn-outline btn-xs" data-cerrar-inspector-bloque>Cerrar</button>
+      <button type="button" class="btn-secondary btn-xs" data-cerrar-inspector-bloque>Cerrar</button>
     </div>
   `;
 }
 
 /**
- * Exporta el horario activo como imagen PNG de alta resolución mediante Canvas 2D (RF-VIS-03).
- */
-/**
- * Lee los tokens CSS del tema activo para exportación PNG, con respaldo seguro en Node.
+ * Lee los tokens CSS del tema Graphite v2 activo para exportación PNG, con respaldo seguro en Node.
  */
 export function leerTemaCanvas(doc = typeof document !== "undefined" ? document : null) {
   const fallback = {
-    bgCanvas: "#121317",
-    bgSurface: "#17181d",
-    bgHeader: "#1d1e22",
-    bgStudioBar: "#2d2d2e",
-    borderHairline: "#26272b",
-    borderStrong: "#3a3b40",
-    textPrimary: "#f6f7f7",
-    textSecondary: "#969697",
-    textMuted: "#86878c",
-    accentTech: "#4f7ec8",
-    accentWarm: "#d4945a",
-    bgOverlap: "#241d19",
-    bgBlock: "#1a1c23",
+    bgCanvas: "#141415",
+    bgSurface: "#19191B",
+    bgHeader: "#0F0F10",
+    bgStudioBar: "#232325",
+    borderHairline: "rgba(237, 237, 237, 0.08)",
+    borderStrong: "rgba(237, 237, 237, 0.16)",
+    textPrimary: "#EDEDED",
+    textSecondary: "#A1A1A6",
+    textMuted: "#85858B",
+    accentTech: "#5B8DEF",
+    accentWarm: "#E09F52",
+    bgOverlap: "#261E16",
+    bgBlock: "#232325",
   };
   if (!doc?.documentElement || typeof globalThis.getComputedStyle !== "function") {
     return fallback;
   }
   const styles = globalThis.getComputedStyle(doc.documentElement);
-  const pick = (varName, fb) => {
-    const val = styles.getPropertyValue(varName);
-    return val ? val.trim() || fb : fb;
+  const pick = (varNames, fb) => {
+    for (const varName of varNames) {
+      const val = styles.getPropertyValue(varName);
+      if (val && val.trim()) {
+        return val.trim();
+      }
+    }
+    return fb;
   };
   return {
-    bgCanvas: pick("--bg-base", fallback.bgCanvas),
-    bgSurface: pick("--bg-surface", fallback.bgSurface),
-    bgHeader: pick("--bg-elevated", fallback.bgHeader),
-    bgStudioBar: pick("--bg-studio-bar", fallback.bgStudioBar),
-    borderHairline: pick("--border-hairline", fallback.borderHairline),
-    borderStrong: pick("--border-strong", fallback.borderStrong),
-    textPrimary: pick("--text-primary", fallback.textPrimary),
-    textSecondary: pick("--text-secondary", fallback.textSecondary),
-    textMuted: pick("--text-muted", fallback.textMuted),
-    accentTech: pick("--accent-tech", fallback.accentTech),
-    accentWarm: pick("--semantic-warning", fallback.accentWarm),
-    bgOverlap: fallback.bgOverlap,
-    bgBlock: pick("--bg-surface", fallback.bgBlock),
+    bgCanvas: pick(["--bg-canvas", "--bg-base"], fallback.bgCanvas),
+    bgSurface: pick(["--bg-card", "--bg-surface"], fallback.bgSurface),
+    bgHeader: pick(["--bg-panel", "--bg-elevated"], fallback.bgHeader),
+    bgStudioBar: pick(["--bg-control", "--bg-studio-bar"], fallback.bgStudioBar),
+    borderHairline: pick(["--border-hairline"], fallback.borderHairline),
+    borderStrong: pick(["--border-strong"], fallback.borderStrong),
+    textPrimary: pick(["--text-primary"], fallback.textPrimary),
+    textSecondary: pick(["--text-secondary"], fallback.textSecondary),
+    textMuted: pick(["--text-muted"], fallback.textMuted),
+    accentTech: pick(["--accent", "--accent-tech"], fallback.accentTech),
+    accentWarm: pick(["--semantic-warning"], fallback.accentWarm),
+    bgOverlap: pick(["--bg-overlap"], fallback.bgOverlap),
+    bgBlock: pick(["--bg-control", "--bg-surface"], fallback.bgBlock),
   };
 }
 
+/**
+ * Exporta el horario activo como imagen PNG de alta resolución mediante Canvas 2D.
+ */
 export function exportarHorarioPNG(horarioActivo, metadata = null) {
   if (typeof document === "undefined") {
     return false;
@@ -1474,12 +1636,12 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   const width = 1280;
   const { minHora, maxHora } = calcularRangoHoras(registros);
   const totalHoras = Math.max(1, maxHora - minHora);
-  const headerH = 74;
-  const colHeadH = 34;
+  const headerH = 76;
+  const colHeadH = 36;
   const pxPorHora = 44;
   const gridH = totalHoras * pxPorHora;
   const filasLeyenda = Math.ceil(registros.length / 2);
-  const legendH = 26 + filasLeyenda * 46;
+  const legendH = 28 + filasLeyenda * 46;
   const height = headerH + colHeadH + gridH + legendH + 20;
 
   const canvas = document.createElement("canvas");
@@ -1494,25 +1656,25 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   ctx.fillStyle = tema.bgCanvas;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = tema.bgStudioBar;
+  ctx.fillStyle = tema.bgHeader;
   ctx.fillRect(0, 0, width, headerH);
   ctx.strokeStyle = tema.borderStrong;
   ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 
   ctx.fillStyle = tema.textPrimary;
-  ctx.font = "bold 20px 'Space Grotesk', system-ui, sans-serif";
-  ctx.fillText("HORARIO SEMANAL GENERADO", 24, 32);
+  ctx.font = "600 20px 'Instrument Sans', system-ui, sans-serif";
+  ctx.fillText("Horario semanal", 24, 34);
 
   const subtitulo = metadata
     ? `${metadata.etiqueta_semestre || metadata.semestre} · ${
         metadata.nombre_carrera || ""
-      } · ${horarioActivo.puntaje ?? 0} PTS`
-    : `${registros.length} materias · ${horarioActivo.puntaje ?? 0} PTS`;
+      } · ${horarioActivo.puntaje ?? 0} pts`
+    : `${registros.length} materias · ${horarioActivo.puntaje ?? 0} pts`;
   ctx.fillStyle = tema.textSecondary;
-  ctx.font = "12px 'JetBrains Mono', monospace";
-  ctx.fillText(subtitulo, 24, 54);
+  ctx.font = "400 12px 'IBM Plex Mono', monospace";
+  ctx.fillText(subtitulo, 24, 56);
 
-  const axisW = 70;
+  const axisW = 72;
   const dayW = (width - axisW) / DIAS_SEMANA.length;
   const gridTop = headerH + colHeadH;
 
@@ -1524,9 +1686,9 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   ctx.lineTo(width, gridTop);
   ctx.stroke();
 
-  ctx.fillStyle = tema.textPrimary;
-  ctx.font = "bold 12px 'JetBrains Mono', monospace";
-  ctx.fillText("HORA", 18, headerH + 21);
+  ctx.fillStyle = tema.textSecondary;
+  ctx.font = "500 12px 'Instrument Sans', system-ui, sans-serif";
+  ctx.fillText("Hora", 18, headerH + 22);
 
   DIAS_SEMANA.forEach((dia, idx) => {
     const x = axisW + idx * dayW;
@@ -1536,7 +1698,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     ctx.lineTo(x, gridTop + gridH);
     ctx.stroke();
     ctx.fillStyle = tema.textPrimary;
-    ctx.fillText(NOMBRES_DIAS[dia], x + 14, headerH + 21);
+    ctx.fillText(NOMBRES_DIAS[dia], x + 14, headerH + 22);
   });
 
   for (let h = 0; h < totalHoras; h += 1) {
@@ -1547,7 +1709,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     ctx.lineTo(width, y);
     ctx.stroke();
     ctx.fillStyle = tema.textMuted;
-    ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.font = "400 11px 'IBM Plex Mono', monospace";
     ctx.fillText(`${String(minHora + h).padStart(2, "0")}:00`, 16, y + 16);
   }
 
@@ -1570,16 +1732,39 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
 
     for (const item of carriles) {
       const y = gridTop + ((item.inicio_min - inicioMinBase) / 60) * pxPorHora + 1;
-      const h = Math.max(20, ((item.fin_min - item.inicio_min) / 60) * pxPorHora - 2);
+      const h = Math.max(22, ((item.fin_min - item.inicio_min) / 60) * pxPorHora - 2);
       const w = dayW / item.totalCols - 4;
       const x = colX + item.colIndex * (dayW / item.totalCols) + 2;
 
       ctx.fillStyle = item.enChoque ? tema.bgOverlap : tema.bgBlock;
       ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = item.enChoque ? tema.accentWarm : tema.borderStrong;
-      ctx.strokeRect(x, y, w, h);
 
-      ctx.fillStyle = item.color;
+      if (item.enChoque) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.strokeStyle = "rgba(224, 159, 82, 0.22)";
+        ctx.lineWidth = 2;
+        for (let sx = x - h; sx < x + w + h; sx += 10) {
+          ctx.beginPath();
+          ctx.moveTo(sx, y + h);
+          ctx.lineTo(sx + h, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = item.enChoque ? tema.accentWarm : tema.borderStrong;
+      ctx.lineWidth = 1;
+      if (item.enChoque) {
+        ctx.setLineDash([4, 3]);
+      }
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.restore();
+
+      ctx.fillStyle = item.enChoque ? tema.accentWarm : item.color;
       ctx.fillRect(x, y, 3, h);
 
       ctx.save();
@@ -1587,20 +1772,23 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
       ctx.rect(x + 6, y + 2, w - 10, h - 4);
       ctx.clip();
 
-      ctx.fillStyle = tema.textSecondary;
-      ctx.font = "10px 'JetBrains Mono', monospace";
-      ctx.fillText(item.hora_texto || "", x + 7, y + 13);
+      ctx.fillStyle = item.enChoque ? tema.accentWarm : tema.textSecondary;
+      ctx.font = "400 10px 'IBM Plex Mono', monospace";
+      const timeLabel = item.enChoque
+        ? `Choque · ${item.hora_texto || ""}`
+        : item.hora_texto || "";
+      ctx.fillText(timeLabel, x + 7, y + 13);
 
       ctx.fillStyle = tema.textPrimary;
-      ctx.font = "bold 11px 'Space Grotesk', sans-serif";
+      ctx.font = "600 11px 'Instrument Sans', sans-serif";
       ctx.fillText(item.registro.materia || item.registro.clv_materia, x + 7, y + 27);
 
       if (h > 36) {
         const esEnLineaPng = esBloqueEnLinea(item, item.registro);
-        ctx.fillStyle = tema.textMuted;
-        ctx.font = "10px 'JetBrains Mono', monospace";
+        ctx.fillStyle = tema.textSecondary;
+        ctx.font = "400 10px 'IBM Plex Mono', monospace";
         ctx.fillText(
-          `Gpo ${item.registro.grupo} · ${esEnLineaPng ? "EN LÍNEA" : (item.registro.salon || "S/S")}`,
+          `Grupo ${item.registro.grupo} · ${esEnLineaPng ? "En línea" : item.registro.salon || "Sin salón"}`,
           x + 7,
           y + 40
         );
@@ -1625,16 +1813,16 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     const color = asignarColorMateria(reg.clv_materia, mapaColores);
 
     ctx.fillStyle = color;
-    ctx.fillRect(x, y + 4, 4, 30);
+    ctx.fillRect(x, y + 4, 3, 30);
 
     ctx.fillStyle = tema.textPrimary;
-    ctx.font = "bold 12px 'Space Grotesk', sans-serif";
-    ctx.fillText(`${reg.clv_materia} · ${reg.materia} (Gpo ${reg.grupo})`, x + 12, y + 17);
+    ctx.font = "600 12px 'Instrument Sans', sans-serif";
+    ctx.fillText(`${reg.clv_materia} · ${reg.materia} (Grupo ${reg.grupo})`, x + 12, y + 17);
 
     ctx.fillStyle = tema.textSecondary;
-    ctx.font = "11px 'JetBrains Mono', monospace";
+    ctx.font = "400 11px 'IBM Plex Mono', monospace";
     ctx.fillText(
-      `${reg.profesor || "Sin docente"} · Salón ${reg.salon || "S/S"}`,
+      `${reg.profesor || "Sin docente"} · ${reg.salon || "Sin salón"}`,
       x + 12,
       y + 33
     );

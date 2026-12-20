@@ -1147,10 +1147,11 @@ test("renderizarRecomendaciones muestra onboarding compacto y contextual según 
   assert.match(contCustomPoblado.innerHTML, /data-action="enfocar-busqueda"/);
 });
 
-test("auditoría estática: IDs únicos, topbar depurada y temas parametrizados en CSS/HTML/JS", () => {
+test("auditoría estática: IDs únicos, Graphite v2, WCAG base y temas parametrizados", () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, "index.html"), "utf-8");
   const css = fs.readFileSync(path.join(ROOT_DIR, "styles.css"), "utf-8");
   const appSrc = fs.readFileSync(path.join(ROOT_DIR, "app.js"), "utf-8");
+  const renderSrc = fs.readFileSync(path.join(ROOT_DIR, "render.js"), "utf-8");
 
   const htmlIds = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
   const counts = new Map();
@@ -1181,7 +1182,7 @@ test("auditoría estática: IDs únicos, topbar depurada y temas parametrizados 
     if (
       !inTheme &&
       !prevSelector.includes(".workspace-dot.is-fes") &&
-      /(?:79,\s*126,\s*200|#4f7ec8|#9ec0f5|#b4cdf6|#161924|#171b27|#181c28)/i.test(raw)
+      /(?:79,\s*126,\s*200|#4f7ec8|91,\s*141,\s*239|#5b8def|#9ec0f5|#b4cdf6|#161924|#171b27|#181c28)/i.test(raw)
     ) {
       hardcodedBlue.push(`L${idx + 1}: ${t}`);
     }
@@ -1194,28 +1195,43 @@ test("auditoría estática: IDs únicos, topbar depurada y temas parametrizados 
     }
   });
   assert.deepEqual(hardcodedBlue, [], "No debe haber colores azules fijos fuera de tokens de tema");
+
+  // Sin herencia de fuentes Dark Swiss ni etiquetas uppercase forzadas
+  assert.equal(/Space Grotesk|JetBrains Mono/i.test(html), false, "index.html no debe cargar fuentes Dark Swiss");
+  assert.equal(/Space Grotesk|JetBrains Mono/i.test(css), false, "styles.css no debe usar fuentes Dark Swiss");
+  assert.equal(/Space Grotesk|JetBrains Mono/i.test(renderSrc), false, "render.js no debe usar fuentes Dark Swiss");
+  assert.equal(/text-transform\s*:\s*uppercase/i.test(css), false, "styles.css no debe usar text-transform: uppercase");
+
+  // Base WCAG 2.2 AA
+  assert.match(html, /class="skip-link"/, "index.html debe incluir skip-link");
+  assert.match(html, /aria-live=/, "index.html debe incluir regiones aria-live");
+  assert.match(css, /prefers-reduced-motion\s*:\s*reduce/, "styles.css debe respetar prefers-reduced-motion");
+  assert.match(css, /@media\s*\(max-width:\s*1024px\)[\s\S]*min-height:\s*44px/, "styles.css debe garantizar objetivos táctiles >= 44px en <= 1024px");
 });
 
-test("leerTemaCanvas lee variables del tema Ámbar con respaldo seguro para Node", () => {
+test("leerTemaCanvas lee variables Graphite v2 y Ámbar con respaldo seguro para Node", () => {
   const fallback = leerTemaCanvas(null);
-  assert.equal(fallback.bgCanvas, "#121317");
-  assert.equal(fallback.accentTech, "#4f7ec8");
+  assert.equal(fallback.bgCanvas, "#141415");
+  assert.equal(fallback.accentTech, "#5B8DEF");
 
   const origGetComputedStyle = globalThis.getComputedStyle;
   try {
     const vars = {
-      "--bg-base": "#141210",
-      "--bg-surface": "#1d1915",
-      "--accent-tech": "#c88a55",
-      "--semantic-warning": "#d4945a",
+      "--bg-canvas": "#141415",
+      "--bg-card": "#19191B",
+      "--bg-control": "#232325",
+      "--accent": "#D9944A",
+      "--semantic-warning": "#E09F52",
     };
     globalThis.getComputedStyle = () => ({
       getPropertyValue: (name) => vars[name] || "",
     });
     const temaAmbar = leerTemaCanvas({ documentElement: {} });
-    assert.equal(temaAmbar.bgCanvas, "#141210");
-    assert.equal(temaAmbar.bgBlock, "#1d1915");
-    assert.equal(temaAmbar.accentTech, "#c88a55");
+    assert.equal(temaAmbar.bgCanvas, "#141415");
+    assert.equal(temaAmbar.bgSurface, "#19191B");
+    assert.equal(temaAmbar.bgBlock, "#232325");
+    assert.equal(temaAmbar.accentTech, "#D9944A");
+    assert.equal(temaAmbar.accentWarm, "#E09F52");
   } finally {
     if (origGetComputedStyle === undefined) {
       delete globalThis.getComputedStyle;
@@ -1223,6 +1239,97 @@ test("leerTemaCanvas lee variables del tema Ámbar con respaldo seguro para Node
       globalThis.getComputedStyle = origGetComputedStyle;
     }
   }
+});
+
+test("renderizarRecomendaciones incluye mini-indicador semanal de 6 barras (L M M J V S) sin .rec-index", () => {
+  const cont = { innerHTML: "", classList: { remove() {}, add() {} } };
+  const resultado = {
+    estadisticas: { combinacionesValidas: 1, tiempoMs: 2, limiteAlcanzado: false },
+    recomendaciones: [
+      {
+        id: "rec-1",
+        puntaje: 142,
+        tieneSolapamiento: false,
+        metricas: {
+          diasLibres: 3,
+          totalHuecosMin: 0,
+          diasConPocasClases: 0,
+          minutosFueraRango: 0,
+          materiasEnLinea: 0,
+          materiasHibridas: 0,
+          totalChoques: 0,
+          totalMinutosSolapamiento: 0,
+        },
+        registros: [
+          {
+            id: "r1",
+            clv_materia: "1500",
+            grupo: "1557",
+            materia: "Algoritmos",
+            tipo_clase: "PRESENCIAL",
+            bloques: [
+              { dia: "LU", hora_texto: "07:00-09:00", inicio_min: 420, fin_min: 540 },
+              { dia: "MI", hora_texto: "07:00-09:00", inicio_min: 420, fin_min: 540 },
+            ],
+          },
+          {
+            id: "r2",
+            clv_materia: "1501",
+            grupo: "1557",
+            materia: "Cálculo",
+            tipo_clase: "PRESENCIAL",
+            bloques: [
+              { dia: "LU", hora_texto: "09:00-11:00", inicio_min: 540, fin_min: 660 },
+              { dia: "VI", hora_texto: "09:00-11:00", inicio_min: 540, fin_min: 660 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  renderizarRecomendaciones(cont, null, null, resultado, "rec-1", 6);
+  const cols = cont.innerHTML.match(/rec-week-bar-col/g) || [];
+  const letras = [...cont.innerHTML.matchAll(/rec-week-bar-day[^>]*>([A-Z])</g)].map((m) => m[1]);
+  assert.equal(cols.length, 6, "Debe renderizar exactamente 6 barras semanales");
+  assert.deepEqual(letras, ["L", "M", "M", "J", "V", "S"]);
+  assert.match(cont.innerHTML, /aria-pressed="true"/);
+  assert.match(cont.innerHTML, /data-rec-posicion="1"/);
+  assert.equal(/class="rec-index"/.test(cont.innerHTML), false, "No debe incluir numeración decorativa .rec-index");
+});
+
+test("renderizarGrillaSemanal señala choques con clase is-overlap, texto Choque y aria-label", () => {
+  const grillaEl = { innerHTML: "", classList: { remove() {}, toggle() {} } };
+  renderizarGrillaSemanal(
+    { grillaEl },
+    {
+      puntaje: 50,
+      metricas: { diasLibres: 5, totalHuecosMin: 0, totalMinutosSolapamiento: 60 },
+      registros: [
+        {
+          id: "a",
+          clv_materia: "M1",
+          grupo: "G1",
+          materia: "Materia Uno",
+          salon: "A101",
+          tipo_clase: "PRESENCIAL",
+          bloques: [{ dia: "LU", hora_texto: "08:00-10:00", inicio_min: 480, fin_min: 600 }],
+        },
+        {
+          id: "b",
+          clv_materia: "M2",
+          grupo: "G2",
+          materia: "Materia Dos",
+          salon: "A102",
+          tipo_clase: "PRESENCIAL",
+          bloques: [{ dia: "LU", hora_texto: "09:00-11:00", inicio_min: 540, fin_min: 660 }],
+        },
+      ],
+    }
+  );
+  assert.equal((grillaEl.innerHTML.match(/is-overlap/g) || []).length, 2);
+  assert.equal((grillaEl.innerHTML.match(/>Choque</g) || []).length, 2);
+  assert.match(grillaEl.innerHTML, /con traslape/);
 });
 
 test("filtrarHorarios y controlador eximen en línea del rango horario y priorizan cercanía en sábado", () => {
