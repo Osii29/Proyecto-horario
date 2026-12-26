@@ -63,6 +63,9 @@ const ICONO_MAS_OPCIONES = (size = 16) =>
 const ICONO_CALENDARIO = (size = 24) =>
   `<svg class="grilla-empty-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/><line x1="15" y1="10" x2="15" y2="20"/></svg>`;
 
+const ICONO_CERRAR = (size = 12) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+
 /**
  * Escapa caracteres especiales para inserción segura en HTML.
  */
@@ -370,7 +373,9 @@ export function renderizarCatalogoFiltros(contenedores, catalogos, filtros) {
             prof
           )}<button type="button" class="chip-remove" data-quitar-profesor="${escapeHtml(
             prof
-          )}" aria-label="Quitar exclusión de ${escapeHtml(prof)}">×</button></span>`
+          )}" aria-label="Quitar exclusión de ${escapeHtml(prof)}">${ICONO_CERRAR(
+            12
+          )}</button></span>`
       )
       .join("");
   }
@@ -383,7 +388,9 @@ export function renderizarCatalogoFiltros(contenedores, catalogos, filtros) {
             grp
           )}<button type="button" class="chip-remove" data-quitar-grupo="${escapeHtml(
             grp
-          )}" aria-label="Quitar exclusión de grupo ${escapeHtml(grp)}">×</button></span>`
+          )}" aria-label="Quitar exclusión de grupo ${escapeHtml(grp)}">${ICONO_CERRAR(
+            12
+          )}</button></span>`
       )
       .join("");
   }
@@ -517,7 +524,7 @@ export function renderizarCatalogoMaterias(
       const tieneEnLinea = item.grupos.some((g) => obtenerPesoEnLineaRegistro(g) > 0);
 
       const gruposHtml = estaExpandida
-        ? `<div class="subject-groups-list ${animarLista ? "is-animating" : ""}">
+        ? `<div class="accordion-body ${animarLista ? "is-animating" : ""}" data-accordion-materia="${escapeHtml(item.clave)}"><div class="accordion-body-inner"><div class="subject-groups-list">
             ${item.grupos
               .map((g) => {
                 const grupoSel = estaGrupoSeleccionadoParaMateria(estado, item.clave, g.grupo);
@@ -550,7 +557,9 @@ export function renderizarCatalogoMaterias(
                     <div class="group-meta-pills">
                       <span class="group-meta-pill ${
                         esNoPresencial ? "is-online" : ""
-                      }">${escapeHtml(etiquetaModalidad)}</span>
+                      }">${
+                  esNoPresencial ? `<span class="online-dot" aria-hidden="true"></span>` : ""
+                }${escapeHtml(etiquetaModalidad)}</span>
                       <span class="group-meta-pill">${escapeHtml(
                         g.salon || "Sin salón"
                       )}</span>
@@ -572,11 +581,11 @@ export function renderizarCatalogoMaterias(
                 `;
               })
               .join("")}
-          </div>`
+          </div></div></div>`
         : "";
 
       return `
-        <article class="subject-item ${estaSeleccionada ? "is-selected" : ""}">
+        <article class="subject-item ${estaSeleccionada ? "is-selected" : ""}" data-clv-materia="${escapeHtml(item.clave)}">
           <div class="subject-row">
             <button
               type="button"
@@ -611,7 +620,7 @@ export function renderizarCatalogoMaterias(
                   }
                   ${
                     tieneEnLinea
-                      ? `<span class="group-meta-pill is-online">En línea</span>`
+                      ? `<span class="group-meta-pill is-online"><span class="online-dot" aria-hidden="true"></span>En línea</span>`
                       : ""
                   }
                 </span>
@@ -689,7 +698,7 @@ export function renderizarCatalogoPorGrupo(
       );
 
       const materiasHtml = estaExpandido
-        ? `<div class="group-subjects-list ${animarLista ? "is-animating" : ""}">
+        ? `<div class="accordion-body ${animarLista ? "is-animating" : ""}" data-accordion-grupo="${escapeHtml(item.grupo)}"><div class="accordion-body-inner"><div class="group-subjects-list">
             ${item.registros
               .map((r) => {
                 const clave = String(r.clv_materia || "").trim();
@@ -708,7 +717,7 @@ export function renderizarCatalogoPorGrupo(
                 return `
                   <div class="group-subject-card ${
                     estaSeleccionada ? "is-selected" : ""
-                  }">
+                  }" data-clv-materia="${escapeHtml(clave)}">
                     <div class="group-subject-row">
                       <button
                         type="button"
@@ -761,7 +770,7 @@ export function renderizarCatalogoPorGrupo(
                 `;
               })
               .join("")}
-          </div>`
+          </div></div></div>`
         : "";
 
       return `
@@ -797,7 +806,7 @@ export function renderizarCatalogoPorGrupo(
           : ""
       }${
         grupoTieneEnLinea
-          ? `<span class="group-meta-pill is-online">En línea</span>`
+          ? `<span class="group-meta-pill is-online"><span class="online-dot" aria-hidden="true"></span>En línea</span>`
           : ""
       }
                 </span>
@@ -849,7 +858,7 @@ export function renderizarMateriasSeleccionadas(
   }
 
   if (seleccionadas.length === 0) {
-    contenedor.innerHTML = `<span class="empty-inline">Elige tus materias desde el panel izquierdo para calcular horarios.</span>`;
+    contenedor.innerHTML = `<span class="empty-inline">Elige tus materias desde el panel izquierdo para calcular horarios</span>`;
     return;
   }
 
@@ -870,7 +879,7 @@ export function renderizarMateriasSeleccionadas(
             )}</span>`
           : "";
       return `
-        <span class="chip ${isNew ? "is-new" : ""}">
+        <span class="chip ${isNew ? "is-new" : ""}" data-clv-materia="${escapeHtml(clave)}">
           <span class="chip-color-dot" style="--chip-color:${escapeHtml(
             color
           )}" aria-hidden="true"></span>
@@ -882,7 +891,7 @@ export function renderizarMateriasSeleccionadas(
             data-quitar-materia="${escapeHtml(clave)}"
             aria-label="Quitar ${escapeHtml(nombre)}"
           >
-            ×
+            ${ICONO_CERRAR(12)}
           </button>
         </span>
       `;
@@ -1057,13 +1066,23 @@ export function renderizarRecomendaciones(
         : mostrarBadgeLimpio
         ? `<span class="rec-clean-badge">Sin choques</span>`
         : "";
-      const badgeEnLineaHtml =
+      const libresTxt = m.diasLibres === 1 ? "1 día libre" : `${m.diasLibres} días libres`;
+      const huecosTxt = `${m.totalHuecosMin}m huecos`;
+      const pocasNum = m.diasConPocasClases ?? 0;
+      const pocasTxt = pocasNum === 1 ? "1 día 1–2 cls" : `${pocasNum} días 1–2 cls`;
+      const gruposTokensHtml = rec.registros
+        .map((r) => {
+          const color = asignarColorMateria(r.clv_materia, mapaColores);
+          return `<span class="rec-group-token" title="${escapeHtml(
+            `${r.materia || r.clv_materia} · Grupo ${r.grupo}`
+          )}"><span class="rec-subj-dot" style="--subj-color:${escapeHtml(
+            color
+          )}" aria-hidden="true"></span><span>${escapeHtml(r.grupo)}</span></span>`;
+        })
+        .join("");
+      const modalidadTagHtml =
         partesEnLinea.length > 0
-          ? `<span class="rec-online-badge">${escapeHtml(partesEnLinea.join(" · "))}</span>`
-          : "";
-      const badgesRowHtml =
-        badgeChoqueHtml || badgeEnLineaHtml
-          ? `<div class="rec-badges-row">${badgeChoqueHtml}${badgeEnLineaHtml}</div>`
+          ? `<span class="rec-mode-tag">${escapeHtml(partesEnLinea.join(" · "))}</span>`
           : "";
 
       const barrasHtml = `
@@ -1108,59 +1127,23 @@ export function renderizarRecomendaciones(
               <span class="rec-score-label">pts</span>
             </div>
             <div class="rec-status-wrap">
-              ${isBest ? `<span class="rec-best-badge">Mejor opción</span>` : ""}
-              ${isActive ? `<span class="rec-active-pill">En vista</span>` : ""}
+              ${badgeChoqueHtml || (isBest ? `<span class="rec-best-badge">Mejor</span>` : "")}
             </div>
           </div>
 
-          ${barrasHtml}
-          ${badgesRowHtml}
-
-          <div class="rec-kpi-row">
-            <div class="rec-kpi-cell">
-              <span class="rec-kpi-val ${m.diasLibres >= 2 ? "is-good" : ""}">${
-        m.diasLibres
-      }</span>
-              <span class="rec-kpi-lbl">Días libres</span>
-            </div>
-            <div class="rec-kpi-cell">
-              <span class="rec-kpi-val ${m.totalHuecosMin === 0 ? "is-good" : ""}">${
-        m.totalHuecosMin
-      }m</span>
-              <span class="rec-kpi-lbl">Huecos</span>
-            </div>
-            <div class="rec-kpi-cell" title="${escapeHtml(
-              `Fuera de turno: ${m.minutosFueraRango} min · Máx. ${
-                m.maxClasesEnUnDia ?? 0
-              } materias/día`
-            )}">
-              <span class="rec-kpi-val ${
-                (m.diasConPocasClases ?? 0) === 0 ? "is-good" : "is-warn"
-              }">${m.diasConPocasClases ?? 0}</span>
-              <span class="rec-kpi-lbl">1–2 clases</span>
+          <div class="rec-scenario-mid">
+            ${barrasHtml}
+            <div class="rec-editorial-kpis">
+              <span class="${m.diasLibres >= 2 ? "is-good" : ""}">${escapeHtml(libresTxt)}</span>
+              <span>${escapeHtml(huecosTxt)}</span>
+              <span>${escapeHtml(pocasTxt)}</span>
             </div>
           </div>
 
-          <ul class="rec-subjects-list">
-            ${rec.registros
-              .map((r) => {
-                const colorSubj = asignarColorMateria(r.clv_materia, mapaColores);
-                return `
-                  <li>
-                    <span class="rec-subj-main">
-                      <span class="rec-subj-dot" style="--subj-color:${escapeHtml(
-                        colorSubj
-                      )}" aria-hidden="true"></span>
-                      <span class="rec-subj-name">${escapeHtml(
-                        r.materia || r.clv_materia
-                      )}</span>
-                    </span>
-                    <span class="rec-subj-group">${escapeHtml(r.grupo)}</span>
-                  </li>
-                `;
-              })
-              .join("")}
-          </ul>
+          <div class="rec-groups-summary">
+            ${gruposTokensHtml}
+            ${modalidadTagHtml}
+          </div>
         </button>
       `;
     })
@@ -1261,6 +1244,86 @@ export function calcularRangoHoras(registros = []) {
 }
 
 /**
+ * Renderiza el popover de detalles del escenario actualmente en vista.
+ */
+export function renderizarDetallesEscenario(
+  menuEl,
+  panelEl,
+  horarioActivo,
+  opciones = {}
+) {
+  const registros = horarioActivo?.registros || [];
+  if (registros.length === 0) {
+    if (menuEl) {
+      menuEl.hidden = true;
+      menuEl.open = false;
+    }
+    if (panelEl) {
+      panelEl.innerHTML = "";
+    }
+    return;
+  }
+
+  if (menuEl) {
+    menuEl.hidden = false;
+  }
+  if (!panelEl) {
+    return;
+  }
+
+  const mapaColores = opciones.mapaColores
+    ? new Map(opciones.mapaColores)
+    : construirMapaColoresMaterias(registros.map((r) => r.clv_materia));
+  const m = horarioActivo?.metricas || {};
+  const kpis = [
+    { label: "Días libres", valor: `${m.diasLibres ?? 0}`, cls: (m.diasLibres ?? 0) >= 2 ? "is-good" : "" },
+    { label: "Huecos", valor: `${m.totalHuecosMin ?? 0}m`, cls: (m.totalHuecosMin ?? 0) === 0 ? "is-good" : "" },
+    { label: "1–2 clases", valor: `${m.diasConPocasClases ?? 0}`, cls: (m.diasConPocasClases ?? 0) === 0 ? "is-good" : "is-warn" },
+    { label: "Fuera turno", valor: `${m.minutosFueraRango ?? 0}m`, cls: "" },
+  ];
+  if ((m.totalMinutosSolapamiento ?? 0) > 0) {
+    kpis.push({
+      label: "Choques",
+      valor: `${m.totalChoques ?? 1} · ${m.totalMinutosSolapamiento}m`,
+      cls: "is-warn",
+    });
+  }
+
+  panelEl.innerHTML = `
+    <div class="scenario-details-kpis">
+      ${kpis
+        .map(
+          (k) => `
+            <div class="scenario-details-kpi">
+              <span class="scenario-details-kpi-val ${k.cls}">${escapeHtml(k.valor)}</span>
+              <span class="scenario-details-kpi-lbl">${escapeHtml(k.label)}</span>
+            </div>
+          `
+        )
+        .join("")}
+    </div>
+    <ul class="scenario-details-list">
+      ${registros
+        .map((r) => {
+          const color = asignarColorMateria(r.clv_materia, mapaColores);
+          const meta = [r.profesor || "Sin docente", r.salon || "Sin salón"].join(" · ");
+          return `
+            <li class="scenario-details-item" data-clv-materia="${escapeHtml(r.clv_materia || "")}" tabindex="0">
+              <span class="rec-subj-dot" style="--subj-color:${escapeHtml(color)}" aria-hidden="true"></span>
+              <div class="scenario-details-copy">
+                <span class="scenario-details-name">${escapeHtml(r.materia || r.clv_materia)}</span>
+                <span class="scenario-details-meta">${escapeHtml(meta)}</span>
+              </div>
+              <span class="rec-subj-group">${escapeHtml(r.grupo)}</span>
+            </li>
+          `;
+        })
+        .join("")}
+    </ul>
+  `;
+}
+
+/**
  * Renderiza la grilla semanal interactiva (LU-SA), advertencias, KPIs y leyenda imprimible.
  */
 export function renderizarGrillaSemanal(
@@ -1275,10 +1338,18 @@ export function renderizarGrillaSemanal(
     kpisEl,
     bannerAdvertenciasEl,
     leyendaImpresionEl,
+    detallesMenuEl,
+    detallesPanelEl,
   } = contenedores;
 
   const { mapaColores: mapaColoresExt = null, animarBloques = false } = opciones;
   const registros = horarioActivo?.registros || [];
+
+  if (detallesMenuEl || detallesPanelEl) {
+    renderizarDetallesEscenario(detallesMenuEl, detallesPanelEl, horarioActivo, {
+      mapaColores: mapaColoresExt,
+    });
+  }
 
   if (tituloEl) {
     tituloEl.textContent =
@@ -1292,16 +1363,17 @@ export function renderizarGrillaSemanal(
   if (kpisEl) {
     if (registros.length > 0 && horarioActivo.metricas) {
       const m = horarioActivo.metricas;
-      kpisEl.innerHTML = `
-        <span class="kpi-chip">${m.diasLibres} días libres</span>
-        <span class="kpi-chip">${m.totalHuecosMin}m huecos</span>
-        <span class="kpi-chip">${m.diasConPocasClases ?? 0} días 1–2 cls</span>
-        ${
-          m.totalMinutosSolapamiento > 0
-            ? `<span class="kpi-chip is-warn">${m.totalMinutosSolapamiento}m traslape</span>`
-            : ""
-        }
-      `;
+      const partes = [
+        `<span class="kpi-chip">${m.diasLibres === 1 ? "1 día libre" : `${m.diasLibres} días libres`}</span>`,
+        `<span class="kpi-chip">${m.totalHuecosMin}m huecos</span>`,
+        `<span class="kpi-chip">${(m.diasConPocasClases ?? 0) === 1 ? "1 día 1–2 cls" : `${m.diasConPocasClases ?? 0} días 1–2 cls`}</span>`,
+      ];
+      if (m.totalMinutosSolapamiento > 0) {
+        partes.push(
+          `<span class="kpi-chip is-warn">${m.totalMinutosSolapamiento}m traslape</span>`
+        );
+      }
+      kpisEl.innerHTML = partes.join(`<span class="kpi-sep" aria-hidden="true">·</span>`);
     } else {
       kpisEl.innerHTML = "";
     }
@@ -1331,6 +1403,7 @@ export function renderizarGrillaSemanal(
 
   if (registros.length === 0) {
     grillaEl.classList?.remove("is-animating-blocks");
+    grillaEl.classList?.toggle?.("is-empty", true);
     const minRef = 7;
     const totalRef = 8; // 07:00–15:00 como vista previa serena
     const pxRef = 44;
@@ -1357,7 +1430,7 @@ export function renderizarGrillaSemanal(
         <div class="grilla-empty-card">
           ${ICONO_CALENDARIO(24)}
           <p class="grilla-empty-text">Tu horario semanal aparecerá aquí</p>
-          <p class="grilla-empty-hint">Selecciona materias en el panel izquierdo para comparar opciones y hacer clic en cada bloque.</p>
+          <p class="grilla-empty-hint">Selecciona materias en el panel izquierdo para comparar opciones y hacer clic en cada bloque</p>
         </div>
       </div>
     `;
@@ -1438,6 +1511,7 @@ export function renderizarGrillaSemanal(
             data-inspeccionar-bloque="${escapeHtml(item.uid)}"
             data-registro-id="${escapeHtml(reg.id || `${reg.clv_materia}:${reg.grupo}`)}"
             data-clv-materia="${escapeHtml(reg.clv_materia || "")}"
+            data-block-key="${escapeHtml(`${reg.clv_materia}:${dia}:${item.inicio_min}:${item.fin_min}`)}"
             aria-pressed="${isSelected}"
             aria-label="${escapeHtml(ariaDesc)}"
           >
@@ -1462,6 +1536,7 @@ export function renderizarGrillaSemanal(
   }).join("");
 
   if (grillaEl.classList) {
+    grillaEl.classList.toggle?.("is-empty", false);
     if (animarBloques) {
       grillaEl.classList.remove("is-animating-blocks");
       void grillaEl.offsetWidth;
@@ -1662,7 +1737,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 
   ctx.fillStyle = tema.textPrimary;
-  ctx.font = "600 20px 'Instrument Sans', system-ui, sans-serif";
+  ctx.font = "600 20px 'Geist', system-ui, sans-serif";
   ctx.fillText("Horario semanal", 24, 34);
 
   const subtitulo = metadata
@@ -1671,7 +1746,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
       } · ${horarioActivo.puntaje ?? 0} pts`
     : `${registros.length} materias · ${horarioActivo.puntaje ?? 0} pts`;
   ctx.fillStyle = tema.textSecondary;
-  ctx.font = "400 12px 'IBM Plex Mono', monospace";
+  ctx.font = "400 12px 'Geist', system-ui, sans-serif";
   ctx.fillText(subtitulo, 24, 56);
 
   const axisW = 72;
@@ -1687,7 +1762,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
   ctx.stroke();
 
   ctx.fillStyle = tema.textSecondary;
-  ctx.font = "500 12px 'Instrument Sans', system-ui, sans-serif";
+  ctx.font = "500 12px 'Geist', system-ui, sans-serif";
   ctx.fillText("Hora", 18, headerH + 22);
 
   DIAS_SEMANA.forEach((dia, idx) => {
@@ -1709,7 +1784,7 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     ctx.lineTo(width, y);
     ctx.stroke();
     ctx.fillStyle = tema.textMuted;
-    ctx.font = "400 11px 'IBM Plex Mono', monospace";
+    ctx.font = "400 11px 'Geist', system-ui, sans-serif";
     ctx.fillText(`${String(minHora + h).padStart(2, "0")}:00`, 16, y + 16);
   }
 
@@ -1773,20 +1848,20 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
       ctx.clip();
 
       ctx.fillStyle = item.enChoque ? tema.accentWarm : tema.textSecondary;
-      ctx.font = "400 10px 'IBM Plex Mono', monospace";
+      ctx.font = "400 10px 'Geist', system-ui, sans-serif";
       const timeLabel = item.enChoque
         ? `Choque · ${item.hora_texto || ""}`
         : item.hora_texto || "";
       ctx.fillText(timeLabel, x + 7, y + 13);
 
       ctx.fillStyle = tema.textPrimary;
-      ctx.font = "600 11px 'Instrument Sans', sans-serif";
+      ctx.font = "600 11px 'Geist', system-ui, sans-serif";
       ctx.fillText(item.registro.materia || item.registro.clv_materia, x + 7, y + 27);
 
       if (h > 36) {
         const esEnLineaPng = esBloqueEnLinea(item, item.registro);
         ctx.fillStyle = tema.textSecondary;
-        ctx.font = "400 10px 'IBM Plex Mono', monospace";
+        ctx.font = "400 10px 'Geist', system-ui, sans-serif";
         ctx.fillText(
           `Grupo ${item.registro.grupo} · ${esEnLineaPng ? "En línea" : item.registro.salon || "Sin salón"}`,
           x + 7,
@@ -1816,11 +1891,11 @@ export function exportarHorarioPNG(horarioActivo, metadata = null) {
     ctx.fillRect(x, y + 4, 3, 30);
 
     ctx.fillStyle = tema.textPrimary;
-    ctx.font = "600 12px 'Instrument Sans', sans-serif";
+    ctx.font = "600 12px 'Geist', system-ui, sans-serif";
     ctx.fillText(`${reg.clv_materia} · ${reg.materia} (Grupo ${reg.grupo})`, x + 12, y + 17);
 
     ctx.fillStyle = tema.textSecondary;
-    ctx.font = "400 11px 'IBM Plex Mono', monospace";
+    ctx.font = "400 11px 'Geist', system-ui, sans-serif";
     ctx.fillText(
       `${reg.profesor || "Sin docente"} · ${reg.salon || "Sin salón"}`,
       x + 12,

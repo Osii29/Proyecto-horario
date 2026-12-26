@@ -1196,10 +1196,13 @@ test("auditoría estática: IDs únicos, Graphite v2, WCAG base y temas parametr
   });
   assert.deepEqual(hardcodedBlue, [], "No debe haber colores azules fijos fuera de tokens de tema");
 
-  // Sin herencia de fuentes Dark Swiss ni etiquetas uppercase forzadas
-  assert.equal(/Space Grotesk|JetBrains Mono/i.test(html), false, "index.html no debe cargar fuentes Dark Swiss");
-  assert.equal(/Space Grotesk|JetBrains Mono/i.test(css), false, "styles.css no debe usar fuentes Dark Swiss");
-  assert.equal(/Space Grotesk|JetBrains Mono/i.test(renderSrc), false, "render.js no debe usar fuentes Dark Swiss");
+  // Tipografía única Geist (sin mezcla mono/sans ni fuentes previas) y sin etiquetas uppercase forzadas
+  assert.match(html, /family=Geist:/i, "index.html debe cargar la fuente única Geist");
+  const fuentesProhibidas = /Space Grotesk|JetBrains Mono|IBM Plex Mono|Instrument Sans/i;
+  assert.equal(fuentesProhibidas.test(html), false, "index.html no debe cargar fuentes secundarias ni anteriores");
+  assert.equal(fuentesProhibidas.test(css), false, "styles.css no debe referenciar fuentes secundarias ni anteriores");
+  assert.equal(fuentesProhibidas.test(renderSrc), false, "render.js no debe referenciar fuentes secundarias ni anteriores");
+  assert.match(css, /tabular-nums/, "styles.css debe usar tabular-nums para cifras alineadas");
   assert.equal(/text-transform\s*:\s*uppercase/i.test(css), false, "styles.css no debe usar text-transform: uppercase");
 
   // Base WCAG 2.2 AA

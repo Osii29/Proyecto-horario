@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
@@ -295,9 +295,10 @@
                   id="filtro-texto"
                   type="search"
                   class="input-control search-input"
-                  placeholder="Cálculo, 1500, López, 1557"
+                  placeholder="Buscar"
                   autocomplete="off"
                 />
+                <kbd id="search-kbd-hint" class="kbd-keycap" aria-hidden="true">/</kbd>
                 <button
                   id="btn-limpiar-texto"
                   type="button"
@@ -386,34 +387,33 @@
               </details>
             </div>
 
-            <div
-              class="catalog-mode-switch"
-              role="group"
-              aria-label="Modo de agrupación del catálogo"
-              style="--tab-index: 0"
-            >
-              <button
-                id="btn-agrupar-grupo"
-                type="button"
-                class="catalog-mode-btn is-active"
-                aria-pressed="true"
-              >
-                Por grupo
-              </button>
-              <button
-                id="btn-agrupar-materia"
-                type="button"
-                class="catalog-mode-btn"
-                aria-pressed="false"
-              >
-                Por materia
-              </button>
-            </div>
-
-            <div class="catalog-count-bar">
+            <div class="catalog-subbar">
               <span id="contador-catalogo" class="meta-text" aria-live="polite">
                 0 grupos · 0 materias
               </span>
+              <div
+                class="catalog-mode-switch"
+                role="group"
+                aria-label="Modo de agrupación del catálogo"
+                style="--tab-index: 0"
+              >
+                <button
+                  id="btn-agrupar-grupo"
+                  type="button"
+                  class="catalog-mode-btn is-active"
+                  aria-pressed="true"
+                >
+                  Por grupo
+                </button>
+                <button
+                  id="btn-agrupar-materia"
+                  type="button"
+                  class="catalog-mode-btn"
+                  aria-pressed="false"
+                >
+                  Por materia
+                </button>
+              </div>
             </div>
 
             <div id="catalogo-materias" class="catalogo-materias"></div>
@@ -479,7 +479,7 @@
                   </button>
                 </div>
                 <p id="desc-modalidad-activa" class="param-desc">
-                  Incluye grupos presenciales, híbridos y en línea sin preferencia.
+                  Incluye grupos presenciales, híbridos y en línea sin preferencia
                 </p>
               </div>
             </section>
@@ -613,46 +613,47 @@
 
         <!-- Área principal Schedule-First -->
         <main id="contenido-principal" class="workspace-main" tabindex="-1">
-          <h1 class="sr-only">Planeador de horarios FES Aragón</h1>
+          <header class="workspace-header">
+            <h1 id="workspace-page-title" class="workspace-page-title">
+              <span id="workspace-title-main">Ingeniería en Computación</span>
+              <span id="workspace-title-period" class="workspace-title-period">2027-1</span>
+            </h1>
+          </header>
 
-          <!-- Chips de materias seleccionadas -->
+          <!-- Banda horizontal abierta de materias seleccionadas -->
           <section
             id="barra-seleccionadas"
             class="selection-strip is-empty"
             aria-label="Materias seleccionadas"
             hidden
           >
-            <div class="selection-head">
-              <div class="selection-meta">
-                <h2 class="selection-title">Materias seleccionadas</h2>
-                <span id="contador-seleccionadas" class="counter-chip" aria-live="polite">
-                  0 seleccionadas
-                </span>
-              </div>
-
-              <div class="selection-actions">
-                <button
-                  id="btn-copiar-seleccion-personalizado"
-                  type="button"
-                  class="btn-secondary btn-xs"
-                  hidden
-                >
-                  Copiar a personalizado
-                </button>
-                <button id="btn-limpiar-seleccion" type="button" class="btn-secondary btn-xs" hidden>
-                  Limpiar
-                </button>
-              </div>
-            </div>
+            <h2 class="selection-title sr-only">Materias seleccionadas</h2>
+            <span id="contador-seleccionadas" class="counter-chip" aria-live="polite">
+              0 seleccionadas
+            </span>
 
             <div id="lista-seleccionadas" class="chips-wrap selection-chips">
               <span class="empty-inline">
-                Elige tus materias desde el panel izquierdo para calcular horarios.
+                Elige tus materias desde el panel izquierdo para calcular horarios
               </span>
+            </div>
+
+            <div class="selection-actions">
+              <button
+                id="btn-copiar-seleccion-personalizado"
+                type="button"
+                class="btn-secondary btn-xs"
+                hidden
+              >
+                Copiar a personalizado
+              </button>
+              <button id="btn-limpiar-seleccion" type="button" class="btn-secondary btn-xs" hidden>
+                Limpiar
+              </button>
             </div>
           </section>
 
-          <!-- Carril horizontal de opciones recomendadas -->
+          <!-- Barra de escenarios recomendados (estilo Cron / Fantastical) -->
           <section
             id="seccion-recomendaciones"
             class="recs-section"
@@ -690,19 +691,19 @@
             ></div>
           </section>
 
-          <!-- Lienzo de horario semanal en primer plano -->
+          <!-- Calendario semanal a pantalla completa -->
           <section
             id="seccion-grilla"
             class="schedule-section"
             aria-labelledby="titulo-horario-semanal"
           >
-            <div class="section-head">
+            <div class="section-head sr-only">
               <h2 id="titulo-horario-semanal" class="section-title">Horario semanal</h2>
             </div>
 
             <div class="studio-window">
               <div class="studio-bar">
-                <div class="studio-tabs" role="tablist" aria-label="Modo de visualización">
+                <div class="studio-tabs" role="tablist" aria-label="Modo de visualización" style="--tab-index: 0">
                   <button
                     id="tab-modo-recomendado"
                     type="button"
@@ -727,8 +728,35 @@
                   </button>
                 </div>
 
-                <div id="studio-titulo" class="studio-title">
-                  Sin horario activo
+                <div class="studio-bar-center">
+                  <div id="studio-titulo" class="studio-title">
+                    Sin horario activo
+                  </div>
+                  <details id="menu-detalles-escenario" class="dropdown-menu scenario-details-menu" hidden>
+                    <summary class="btn-secondary btn-xs dropdown-trigger">
+                      <span>Detalles</span>
+                      <svg
+                        class="chevron-icon"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </summary>
+                    <div
+                      id="panel-detalles-escenario"
+                      class="dropdown-panel scenario-details-panel"
+                      role="region"
+                      aria-label="Detalles del horario en vista"
+                    ></div>
+                  </details>
                 </div>
 
                 <div class="studio-bar-right">
@@ -942,7 +970,7 @@
                     <button type="button" class="pill-btn" data-tolerancia="sin-limite">Sin límite</button>
                   </div>
                   <p class="helper-note">
-                    Admite choques mientras la suma total no supere los minutos elegidos.
+                    Admite choques mientras la suma total no supere los minutos elegidos
                   </p>
                 </div>
               </div>
@@ -989,7 +1017,7 @@
                   <button type="button" class="pill-btn mono-num" data-cupo-min="20">≥ 20</button>
                 </div>
                 <p class="param-desc">
-                  Solo considera grupos que tengan al menos esta cantidad de lugares disponibles.
+                  Solo considera grupos que tengan al menos esta cantidad de lugares disponibles
                 </p>
               </div>
             </details>
@@ -1024,7 +1052,7 @@
                     </label>
                     <input id="peso-dias-libres" type="range" min="0" max="50" step="1" value="20" />
                     <p class="param-desc">
-                      Premia cada día completo de lunes a sábado sin ninguna clase (0 desactiva).
+                      Premia cada día completo de lunes a sábado sin ninguna clase (0 desactiva)
                     </p>
                   </div>
                   <div class="slider-row">
@@ -1034,7 +1062,7 @@
                     </label>
                     <input id="peso-huecos" type="range" min="0" max="50" step="1" value="10" />
                     <p class="param-desc">
-                      Descuenta puntaje por cada hora muerta entre clases del mismo día (0 desactiva).
+                      Descuenta puntaje por cada hora muerta entre clases del mismo día (0 desactiva)
                     </p>
                   </div>
                   <div class="slider-row">
@@ -1044,7 +1072,7 @@
                     </label>
                     <input id="peso-rango" type="range" min="0" max="50" step="1" value="10" />
                     <p class="param-desc">
-                      Penaliza cada hora de clase fuera de tu turno preferido (0 desactiva).
+                      Penaliza cada hora de clase fuera de tu turno preferido (0 desactiva)
                     </p>
                   </div>
                   <div class="slider-row">
@@ -1054,7 +1082,7 @@
                     </label>
                     <input id="peso-concentracion" type="range" min="0" max="50" step="1" value="8" />
                     <p class="param-desc">
-                      Premia días con 3 o más materias y penaliza días sueltos con 1 o 2 clases (0 desactiva).
+                      Premia días con 3 o más materias y penaliza días sueltos con 1 o 2 clases (0 desactiva)
                     </p>
                   </div>
                 </div>
@@ -1070,7 +1098,7 @@
                     <option value="50000">50,000 combinaciones</option>
                   </select>
                   <p class="param-desc">
-                    Tope de horarios válidos a evaluar; aumentarlo amplía la búsqueda a costa de más tiempo.
+                    Tope de horarios válidos a evaluar; aumentarlo amplía la búsqueda a costa de más tiempo
                   </p>
                 </div>
               </div>

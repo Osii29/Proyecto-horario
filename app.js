@@ -2085,6 +2085,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   let ultimaFirmaListaCatalogo = "";
   let ultimaFirmaSeleccionadas = "";
   let ultimaFirmaManual = "";
+  let ultimaFirmaListaRecs = "";
   let ultimaFirmaRecs = "";
   let ultimaFirmaGrilla = "";
   let ultimoGrupoExpandido = "";
@@ -2129,6 +2130,8 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     btnAbrirAyuda: doc.getElementById("btn-abrir-ayuda"),
     workspaceSwitcher: doc.getElementById("workspace-switcher"),
     workspaceBrandName: doc.getElementById("workspace-brand-name"),
+    workspaceTitleMain: doc.getElementById("workspace-title-main"),
+    workspaceTitlePeriod: doc.getElementById("workspace-title-period"),
     btnModoCatalogo: doc.getElementById("btn-modo-catalogo"),
     btnModoPersonalizado: doc.getElementById("btn-modo-personalizado"),
     careerContextBadge: doc.getElementById("career-context-badge"),
@@ -2166,6 +2169,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     btnAgruparGrupo: doc.getElementById("btn-agrupar-grupo"),
     btnAgruparMateria: doc.getElementById("btn-agrupar-materia"),
     filtroTexto: doc.getElementById("filtro-texto"),
+    searchKbdHint: doc.getElementById("search-kbd-hint"),
     btnLimpiarTexto: doc.getElementById("btn-limpiar-texto"),
     filaFiltroSemestre: doc.getElementById("fila-filtro-semestre"),
     filtroSemestreGrupo: doc.getElementById("filtro-semestre-grupo"),
@@ -2220,7 +2224,10 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     seccionGrilla: doc.getElementById("seccion-grilla"),
     tabModoRecomendado: doc.getElementById("tab-modo-recomendado"),
     tabModoManual: doc.getElementById("tab-modo-manual"),
+    studioTabs: doc.querySelector(".studio-tabs"),
     studioTitulo: doc.getElementById("studio-titulo"),
+    menuDetallesEscenario: doc.getElementById("menu-detalles-escenario"),
+    panelDetallesEscenario: doc.getElementById("panel-detalles-escenario"),
     studioKpis: doc.getElementById("studio-kpis"),
     btnExportarPdf: doc.getElementById("btn-exportar-pdf"),
     btnExportarPng: doc.getElementById("btn-exportar-png"),
@@ -2291,6 +2298,41 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     el.classList.remove(clase);
     void el.offsetWidth;
     el.classList.add(clase);
+  };
+
+  const prefiereMovimientoReducido = () =>
+    typeof globalThis.matchMedia === "function" &&
+    globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const colapsosPendientes = new Map();
+  const chipsEliminando = new Set();
+
+  const programarFrame = (cb) => {
+    if (typeof globalThis.requestAnimationFrame === "function") {
+      globalThis.requestAnimationFrame(cb);
+    } else {
+      cb();
+    }
+  };
+
+  const actualizarIndicadorDeslizante = (contenedor, selectorActivo) => {
+    if (!contenedor?.style || !contenedor.querySelector) return;
+    programarFrame(() => {
+      const activo = contenedor.querySelector(selectorActivo);
+      if (!activo || activo.offsetWidth === 0) {
+        contenedor.style.setProperty("--ind-o", "0");
+        contenedor.style.setProperty("--ind-w", "0px");
+        return;
+      }
+      contenedor.style.setProperty("--ind-x", `${activo.offsetLeft}px`);
+      contenedor.style.setProperty("--ind-w", `${activo.offsetWidth}px`);
+      contenedor.style.setProperty("--ind-o", "1");
+    });
+  };
+
+  const actualizarTodosLosIndicadores = () => {
+    actualizarIndicadorDeslizante(els.catalogModeSwitch, ".catalog-mode-btn.is-active");
+    actualizarIndicadorDeslizante(els.gridRecomendaciones, ".rec-card.is-active");
   };
 
   poblarSelectHoras(els.filtroHoraMin, true, "Sin mín.");
@@ -2503,6 +2545,42 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     ultimoInspectorRegistroId = regInspectado ? registroInspectorId : "";
   };
 
+  const PREPOSICIONES_UI = new Set(["de", "del", "en", "la", "las", "el", "los", "y", "e", "a", "por", "para"]);
+  const ACENTOS_CARRERA_UI = new Map([
+    ["ingenieria", "Ingeniería"],
+    ["computacion", "Computación"],
+    ["electrica", "Eléctrica"],
+    ["electronica", "Electrónica"],
+    ["mecanica", "Mecánica"],
+    ["economia", "Economía"],
+    ["sociologia", "Sociología"],
+    ["pedagogia", "Pedagogía"],
+    ["comunicacion", "Comunicación"],
+    ["periodismo", "Periodismo"],
+    ["planificacion", "Planificación"],
+    ["diseno", "Diseño"],
+    ["industrial", "Industrial"],
+    ["relaciones", "Relaciones"],
+    ["internacionales", "Internacionales"],
+    ["arquitectura", "Arquitectura"],
+    ["derecho", "Derecho"],
+    ["civil", "Civil"],
+  ]);
+  const formatearNombreCarreraUI = (texto) => {
+    const limpio = String(texto || "").trim();
+    if (!limpio) return "Horarios";
+    if (limpio !== limpio.toUpperCase()) return limpio;
+    return limpio
+      .toLowerCase()
+      .split(/\s+/)
+      .map((palabra, idx) => {
+        if (idx > 0 && PREPOSICIONES_UI.has(palabra)) return palabra;
+        if (ACENTOS_CARRERA_UI.has(palabra)) return ACENTOS_CARRERA_UI.get(palabra);
+        return palabra.charAt(0).toUpperCase() + palabra.slice(1);
+      })
+      .join(" ");
+  };
+
   const sincronizarVista = (estado = ctrl.obtenerEstado()) => {
     const esPersonalizado = estado.modoActivo === "personalizado";
     root.dataset.mode = estado.modoActivo;
@@ -2537,6 +2615,22 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.badgeSemestreActivo.textContent = esPersonalizado
         ? "Mi plan"
         : semestreActivoInfo?.etiqueta_semestre || "2027-1";
+    }
+    if (els.workspaceTitleMain) {
+      const nombreCarr =
+        estado.metadata?.nombre_carrera ||
+        datasetsDisponibles.find((d) => d.archivo === archivoActivo)?.nombre_carrera ||
+        "FES Aragón";
+      els.workspaceTitleMain.textContent = esPersonalizado
+        ? "Mi plan"
+        : formatearNombreCarreraUI(nombreCarr);
+    }
+    if (els.workspaceTitlePeriod) {
+      els.workspaceTitlePeriod.textContent = esPersonalizado
+        ? "Personalizado"
+        : estado.metadata?.etiqueta_semestre ||
+          semestreActivoInfo?.etiqueta_semestre ||
+          "2027-1";
     }
 
     const firmaCatalogos = `${estado.modoActivo}|${estado.soportaSemestrePorGrupo}|${estado.horarios
@@ -2649,6 +2743,9 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     if (els.btnLimpiarTexto) {
       els.btnLimpiarTexto.hidden = !estado.filtros.texto;
     }
+    if (els.searchKbdHint) {
+      els.searchKbdHint.hidden = Boolean(estado.filtros.texto);
+    }
     if (els.filtroTexto && els.filtroTexto.value !== estado.filtros.texto) {
       els.filtroTexto.value = estado.filtros.texto;
     }
@@ -2749,6 +2846,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.btnAgruparMateria.classList.toggle("is-active", !esPorGrupo);
       els.btnAgruparMateria.setAttribute("aria-pressed", String(!esPorGrupo));
     }
+    actualizarIndicadorDeslizante(els.catalogModeSwitch, ".catalog-mode-btn.is-active");
 
     const firmaListaCatalogo = `${firmaCatalogos}|${modoCatalogo}|${JSON.stringify(
       estado.filtros
@@ -2862,8 +2960,10 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
       els.statusDotRecs.classList.toggle("is-warn", !tieneRecs && tieneDiag);
     }
 
+    const esManual = modoVista === "manual";
+    const idRecActivaVisible = esManual ? null : estado.recomendacionActivaId;
     const recsLista = estado.resultadoRecomendaciones?.recomendaciones || [];
-    const firmaRecs = `${estado.modoActivo}|${estado.recomendacionActivaId || ""}|${Boolean(
+    const firmaListaRecs = `${estado.modoActivo}|${Boolean(
       estado.preferencias.permitirSolapamiento
     )}|${
       estado.resultadoRecomendaciones
@@ -2873,32 +2973,46 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
             .join(",")}|${Boolean(estado.resultadoRecomendaciones.diagnostico)}`
         : `none:${estado.horarios.length}`
     }`;
+    const firmaRecs = `${firmaListaRecs}|active:${idRecActivaVisible || "none"}`;
     if (firmaRecs !== ultimaFirmaRecs) {
-      renderizarDiagnostico(
-        els.panelDiagnostico,
-        estado.resultadoRecomendaciones?.diagnostico || null
-      );
+      if (firmaListaRecs !== ultimaFirmaListaRecs) {
+        renderizarDiagnostico(
+          els.panelDiagnostico,
+          estado.resultadoRecomendaciones?.diagnostico || null
+        );
 
-      const animarEntradaRecs = Boolean(estado.resultadoRecomendaciones);
-      renderizarRecomendaciones(
-        els.gridRecomendaciones,
-        els.recsFooter,
-        els.telemetryRecomendaciones,
-        estado.resultadoRecomendaciones,
-        estado.recomendacionActivaId,
-        limiteVisibleRecs,
-        {
-          mapaColores: mapaColoresGlobal,
-          animarEntrada: animarEntradaRecs,
-          mostrarBadgeLimpio: Boolean(estado.preferencias.permitirSolapamiento),
-          esModoPersonalizado: esPersonalizado,
-          totalCatalogo: estado.horarios.length,
+        const animarEntradaRecs = Boolean(estado.resultadoRecomendaciones);
+        renderizarRecomendaciones(
+          els.gridRecomendaciones,
+          els.recsFooter,
+          els.telemetryRecomendaciones,
+          estado.resultadoRecomendaciones,
+          idRecActivaVisible,
+          limiteVisibleRecs,
+          {
+            mapaColores: mapaColoresGlobal,
+            animarEntrada: animarEntradaRecs,
+            mostrarBadgeLimpio: Boolean(estado.preferencias.permitirSolapamiento),
+            esModoPersonalizado: esPersonalizado,
+            totalCatalogo: estado.horarios.length,
+          }
+        );
+        ultimaFirmaListaRecs = firmaListaRecs;
+      } else if (els.gridRecomendaciones?.querySelectorAll) {
+        els.gridRecomendaciones.classList?.remove("is-entering");
+        for (const btn of els.gridRecomendaciones.querySelectorAll("[data-seleccionar-rec]")) {
+          const activo = Boolean(idRecActivaVisible) && btn.dataset.seleccionarRec === idRecActivaVisible;
+          btn.classList.toggle("is-active", activo);
+          btn.setAttribute("aria-pressed", String(activo));
         }
-      );
+      }
       ultimaFirmaRecs = firmaRecs;
     }
+    actualizarIndicadorDeslizante(els.gridRecomendaciones, ".rec-card.is-active");
 
-    const esManual = modoVista === "manual";
+    if (els.studioTabs?.style) {
+      els.studioTabs.style.setProperty("--tab-index", esManual ? "1" : "0");
+    }
     if (els.tabModoRecomendado) {
       els.tabModoRecomendado.classList.toggle("is-active", !esManual);
       els.tabModoRecomendado.setAttribute("aria-selected", String(!esManual));
@@ -2953,6 +3067,27 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }`;
     if (firmaGrilla !== ultimaFirmaGrilla) {
       const animarBloques = (horarioActivo?.registros?.length || 0) > 0;
+      const reducirMov = prefiereMovimientoReducido();
+      const rectsPreviosPorKey = new Map();
+      const rectsPreviosPorMateriaDia = new Map();
+
+      if (!reducirMov && els.grillaSemanal?.querySelectorAll) {
+        for (const el of els.grillaSemanal.querySelectorAll(".class-block[data-block-key]")) {
+          if (typeof el.getBoundingClientRect !== "function") continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          const key = el.dataset.blockKey;
+          rectsPreviosPorKey.set(key, rect);
+          const partes = String(key).split(":");
+          const matDia = `${partes[0] || ""}:${partes[1] || ""}`;
+          if (!rectsPreviosPorMateriaDia.has(matDia)) {
+            rectsPreviosPorMateriaDia.set(matDia, rect);
+          }
+        }
+      }
+
+      const habiaBloquesPrevios = rectsPreviosPorKey.size > 0;
+
       renderizarGrillaSemanal(
         {
           grillaEl: els.grillaSemanal,
@@ -2960,6 +3095,8 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
           kpisEl: els.studioKpis,
           bannerAdvertenciasEl: els.bannerAdvertencias,
           leyendaImpresionEl: els.leyendaImpresion,
+          detallesMenuEl: els.menuDetallesEscenario,
+          detallesPanelEl: els.panelDetallesEscenario,
         },
         horarioActivo,
         bloqueInspectorId,
@@ -2968,6 +3105,47 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
           animarBloques,
         }
       );
+
+      if (habiaBloquesPrevios && !reducirMov && els.grillaSemanal?.querySelectorAll) {
+        for (const el of els.grillaSemanal.querySelectorAll(".class-block[data-block-key]")) {
+          if (typeof el.getBoundingClientRect !== "function") continue;
+          const key = el.dataset.blockKey;
+          const partes = String(key).split(":");
+          const matDia = `${partes[0] || ""}:${partes[1] || ""}`;
+          const prevExacto = rectsPreviosPorKey.get(key);
+          const prevFallback = prevExacto || rectsPreviosPorMateriaDia.get(matDia);
+          if (!prevFallback) continue;
+
+          const cur = el.getBoundingClientRect();
+          const dx = prevFallback.left - cur.left;
+          const dy = prevFallback.top - cur.top;
+          const sy = cur.height > 0 ? prevFallback.height / cur.height : 1;
+
+          el.classList.add("is-steady");
+          if (
+            (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(prevFallback.height - cur.height) >= 1) &&
+            typeof el.animate === "function"
+          ) {
+            el.animate(
+              [
+                {
+                  transform: `translate(${dx}px, ${dy}px) scaleY(${sy})`,
+                  opacity: prevExacto ? 0.95 : 0.85,
+                },
+                {
+                  transform: "translate(0px, 0px) scaleY(1)",
+                  opacity: 1,
+                },
+              ],
+              {
+                duration: 240,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              }
+            );
+          }
+        }
+      }
+
       ultimaFirmaGrilla = firmaGrilla;
     }
 
@@ -3038,6 +3216,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     bloqueInspectorId = "";
     registroInspectorId = "";
     ultimoInspectorRegistroId = "";
+    ultimaFirmaListaRecs = "";
     ultimaFirmaRecs = "";
     ultimaFirmaGrilla = "";
     ultimasSeleccionadas = new Set();
@@ -3091,6 +3270,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
         }
       }
     }
+    actualizarTodosLosIndicadores();
   };
   for (const btn of [els.tabPanelMaterias, els.tabPanelAjustes]) {
     btn?.addEventListener("click", () => {
@@ -3874,7 +4054,33 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     const expandGrupoBtn = e.target.closest("[data-expand-grupo]");
     if (expandGrupoBtn) {
       const grp = expandGrupoBtn.dataset.expandGrupo;
+      const keyColapso = `g:${grp}`;
+      if (colapsosPendientes.has(keyColapso)) {
+        clearTimeout(colapsosPendientes.get(keyColapso));
+        colapsosPendientes.delete(keyColapso);
+        expandGrupoBtn.setAttribute("aria-expanded", "true");
+        const body = expandGrupoBtn
+          .closest(".group-accordion-item")
+          ?.querySelector(".accordion-body");
+        body?.classList.remove("is-collapsing");
+        return;
+      }
       if (gruposExpandidos.has(grp)) {
+        const body = expandGrupoBtn
+          .closest(".group-accordion-item")
+          ?.querySelector(".accordion-body");
+        if (body && !prefiereMovimientoReducido()) {
+          expandGrupoBtn.setAttribute("aria-expanded", "false");
+          body.classList.remove("is-animating");
+          body.classList.add("is-collapsing");
+          const tid = setTimeout(() => {
+            colapsosPendientes.delete(keyColapso);
+            gruposExpandidos.delete(grp);
+            sincronizarVista();
+          }, 150);
+          colapsosPendientes.set(keyColapso, tid);
+          return;
+        }
         gruposExpandidos.delete(grp);
       } else {
         gruposExpandidos.add(grp);
@@ -3923,7 +4129,33 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     const expandBtn = e.target.closest("[data-expand-materia]");
     if (expandBtn) {
       const clave = expandBtn.dataset.expandMateria;
+      const keyColapso = `m:${clave}`;
+      if (colapsosPendientes.has(keyColapso)) {
+        clearTimeout(colapsosPendientes.get(keyColapso));
+        colapsosPendientes.delete(keyColapso);
+        expandBtn.setAttribute("aria-expanded", "true");
+        const body = expandBtn
+          .closest(".subject-item")
+          ?.querySelector(".accordion-body");
+        body?.classList.remove("is-collapsing");
+        return;
+      }
       if (materiasExpandidas.has(clave)) {
+        const body = expandBtn
+          .closest(".subject-item")
+          ?.querySelector(".accordion-body");
+        if (body && !prefiereMovimientoReducido()) {
+          expandBtn.setAttribute("aria-expanded", "false");
+          body.classList.remove("is-animating");
+          body.classList.add("is-collapsing");
+          const tid = setTimeout(() => {
+            colapsosPendientes.delete(keyColapso);
+            materiasExpandidas.delete(clave);
+            sincronizarVista();
+          }, 150);
+          colapsosPendientes.set(keyColapso, tid);
+          return;
+        }
         materiasExpandidas.delete(clave);
       } else {
         materiasExpandidas.add(clave);
@@ -3978,11 +4210,24 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   });
 
-  // Eventos: chips de materias seleccionadas
+  // Eventos: chips de materias seleccionadas con salida suave
   els.listaSeleccionadas?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-quitar-materia]");
     if (!btn) return;
-    ctrl.alternarMateriaSeleccionada(btn.dataset.quitarMateria);
+    const clave = btn.dataset.quitarMateria;
+    if (!clave || chipsEliminando.has(clave)) return;
+    const chip = btn.closest(".chip");
+    if (chip && !prefiereMovimientoReducido()) {
+      chipsEliminando.add(clave);
+      chip.classList.add("is-removing");
+      setTimeout(() => {
+        chipsEliminando.delete(clave);
+        ctrl.alternarMateriaSeleccionada(clave);
+        recalcularRecomendaciones();
+      }, 110);
+      return;
+    }
+    ctrl.alternarMateriaSeleccionada(clave);
     recalcularRecomendaciones();
   });
 
@@ -4055,6 +4300,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
     aplicarEstadoSidebar();
     cambiarTabPanel(tab);
+    setTimeout(actualizarTodosLosIndicadores, 230);
     if (esVistaMovil()) {
       if (tab === "materias") {
         els.filtroTexto?.focus();
@@ -4172,12 +4418,18 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     ctrl.construirHorarioManual(restantes);
   });
 
-  // Eventos: inspector de bloques y resaltado cruzado en la grilla
+  // Eventos: inspector de bloques (clic repetido deselecciona) y resaltado cruzado
   els.grillaSemanal?.addEventListener("click", (e) => {
     const bloqueBtn = e.target.closest("[data-inspeccionar-bloque]");
     if (!bloqueBtn) return;
-    bloqueInspectorId = bloqueBtn.dataset.inspeccionarBloque || "";
-    registroInspectorId = bloqueBtn.dataset.registroId || "";
+    const uid = bloqueBtn.dataset.inspeccionarBloque || "";
+    if (uid && uid === bloqueInspectorId) {
+      bloqueInspectorId = "";
+      registroInspectorId = "";
+    } else {
+      bloqueInspectorId = uid;
+      registroInspectorId = bloqueBtn.dataset.registroId || "";
+    }
     sincronizarSoloInspector();
   });
 
@@ -4189,31 +4441,52 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   };
 
-  els.grillaSemanal?.addEventListener("pointerover", (e) => {
-    const bloqueBtn = e.target.closest(".class-block");
-    if (!bloqueBtn || !els.grillaSemanal) return;
-    const clv = bloqueBtn.dataset.clvMateria;
-    if (!clv) return;
+  const resaltarMateriaEnGrilla = (clv) => {
+    if (!els.grillaSemanal || !clv) return;
+    const bloques = els.grillaSemanal.querySelectorAll(".class-block");
+    if (bloques.length === 0) return;
     limpiarHoverMateria();
     els.grillaSemanal.classList.add("has-subject-hover");
-    for (const el of els.grillaSemanal.querySelectorAll(".class-block")) {
+    for (const el of bloques) {
       if (el.dataset.clvMateria === clv) {
         el.classList.add("is-same-subject");
       }
     }
-  });
+  };
 
-  els.grillaSemanal?.addEventListener("pointerout", (e) => {
-    const bloqueBtn = e.target.closest(".class-block");
-    if (!bloqueBtn) return;
-    const related = e.relatedTarget?.closest?.(".class-block");
-    if (related && related.dataset.clvMateria === bloqueBtn.dataset.clvMateria) {
-      return;
-    }
-    if (!related) {
-      limpiarHoverMateria();
-    }
-  });
+  const conectarResaltadoCruzado = (contenedor, selector) => {
+    if (!contenedor) return;
+    contenedor.addEventListener("pointerover", (e) => {
+      const target = e.target.closest(selector);
+      if (!target) return;
+      const clv = target.dataset.clvMateria;
+      if (clv) resaltarMateriaEnGrilla(clv);
+    });
+    contenedor.addEventListener("pointerout", (e) => {
+      const target = e.target.closest(selector);
+      if (!target) return;
+      const related = e.relatedTarget?.closest?.(selector);
+      if (related && related.dataset.clvMateria === target.dataset.clvMateria) return;
+      if (!related) limpiarHoverMateria();
+    });
+    contenedor.addEventListener("focusin", (e) => {
+      const target = e.target.closest(selector);
+      if (!target) return;
+      const clv = target.dataset.clvMateria;
+      if (clv) resaltarMateriaEnGrilla(clv);
+    });
+    contenedor.addEventListener("focusout", (e) => {
+      const target = e.target.closest(selector);
+      if (!target) return;
+      const related = e.relatedTarget?.closest?.(selector);
+      if (!related) limpiarHoverMateria();
+    });
+  };
+
+  conectarResaltadoCruzado(els.grillaSemanal, ".class-block[data-clv-materia]");
+  conectarResaltadoCruzado(els.listaSeleccionadas, ".chip[data-clv-materia]");
+  conectarResaltadoCruzado(els.catalogoMaterias, "[data-clv-materia]");
+  conectarResaltadoCruzado(els.panelDetallesEscenario, "[data-clv-materia]");
 
   els.inspectorBloque?.addEventListener("click", (e) => {
     if (e.target.closest("[data-cerrar-inspector-bloque]")) {
@@ -4269,6 +4542,7 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     sidebarColapsado = !sidebarColapsado;
     guardarEnLocalStorage("horarios:sidebarColapsado", sidebarColapsado ? "1" : "0");
     aplicarEstadoSidebar();
+    setTimeout(actualizarTodosLosIndicadores, 230);
   });
 
   // Navegación con flechas en tablists (WCAG 2.2)
@@ -4296,11 +4570,104 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     habilitarTeclasTablist(tl);
   }
 
+  // Posicionador viewport-aware para popovers (<details>) en móvil y escritorio
+  const SELECTOR_POPOVERS =
+    "details.dropdown-menu, details.workspace-switcher, details.row-actions-menu";
+  const SELECTOR_PANEL_POPOVER =
+    ".dropdown-panel, .workspace-menu, .row-actions-popover";
+
+  const limpiarEstiloPopover = (panel) => {
+    if (!panel?.style) return;
+    panel.style.position = "";
+    panel.style.left = "";
+    panel.style.top = "";
+    panel.style.right = "";
+    panel.style.bottom = "";
+    panel.style.maxWidth = "";
+    panel.style.maxHeight = "";
+    panel.style.overflowY = "";
+    panel.style.margin = "";
+    panel.style.zIndex = "";
+  };
+
+  const posicionarPopoverEnViewport = (detailsEl) => {
+    if (!detailsEl) return;
+    const panel = detailsEl.querySelector(SELECTOR_PANEL_POPOVER);
+    const trigger = detailsEl.querySelector("summary");
+    if (!panel || !trigger) return;
+    if (!detailsEl.open) {
+      limpiarEstiloPopover(panel);
+      return;
+    }
+
+    const vw = globalThis.innerWidth || 1024;
+    const vh = globalThis.innerHeight || 768;
+    const margen = 12;
+    const reservaInferior = esVistaMovil() ? 76 : margen;
+
+    panel.style.position = "fixed";
+    panel.style.zIndex = "120";
+    panel.style.margin = "0";
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+    panel.style.maxWidth = `${Math.max(180, vw - margen * 2)}px`;
+    panel.style.overflowY = "auto";
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    const panelW = Math.min(panelRect.width || 220, vw - margen * 2);
+
+    const alinearDerecha =
+      detailsEl.id === "menu-exportar" ||
+      detailsEl.id === "menu-custom-mas" ||
+      detailsEl.classList.contains("row-actions-menu");
+
+    const desiredLeft = alinearDerecha
+      ? triggerRect.right - panelW
+      : triggerRect.left;
+    const leftClamped = Math.max(
+      margen,
+      Math.min(desiredLeft, vw - panelW - margen)
+    );
+    panel.style.left = `${Math.round(leftClamped)}px`;
+
+    const espacioAbajo = vh - triggerRect.bottom - reservaInferior - 6;
+    const espacioArriba = triggerRect.top - margen - 6;
+    const naturalH = Math.max(panel.scrollHeight || 0, panelRect.height || 0) || 180;
+
+    if (espacioAbajo >= Math.min(naturalH, 220) || espacioAbajo >= espacioArriba) {
+      const topPx = Math.max(margen, triggerRect.bottom + 6);
+      panel.style.top = `${Math.round(topPx)}px`;
+      panel.style.maxHeight = `${Math.max(120, Math.round(espacioAbajo))}px`;
+    } else {
+      const maxH = Math.max(120, Math.round(espacioArriba));
+      const h = Math.min(naturalH, maxH);
+      const topPx = Math.max(margen, triggerRect.top - 6 - h);
+      panel.style.top = `${Math.round(topPx)}px`;
+      panel.style.maxHeight = `${maxH}px`;
+    }
+  };
+
+  doc.addEventListener(
+    "toggle",
+    (e) => {
+      const details = e.target;
+      if (!details?.matches?.(SELECTOR_POPOVERS)) return;
+      if (details.open) {
+        for (const otro of doc.querySelectorAll(`${SELECTOR_POPOVERS}[open]`)) {
+          if (otro !== details) otro.open = false;
+        }
+        posicionarPopoverEnViewport(details);
+      } else {
+        limpiarEstiloPopover(details.querySelector(SELECTOR_PANEL_POPOVER));
+      }
+    },
+    true
+  );
+
   // Cierre automático de submenús popover al hacer clic fuera o elegir una acción
   doc.addEventListener("click", (e) => {
-    const menusAbiertos = doc.querySelectorAll(
-      "details.row-actions-menu[open], details.dropdown-menu[open], details.workspace-switcher[open]"
-    );
+    const menusAbiertos = doc.querySelectorAll(`${SELECTOR_POPOVERS}[open]`);
     for (const menu of menusAbiertos) {
       const clickDentro = menu.contains(e.target);
       const clickEnAccion = Boolean(e.target.closest?.("button"));
@@ -4310,8 +4677,22 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
     }
   });
 
-  // Cierre con Escape en popovers <details> y drawer móvil restaurando foco
+  // Cierre con Escape en popovers <details>/drawer y atajo "/" para buscar
   doc.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = String(doc.activeElement?.tagName || "").toUpperCase();
+      const editandoTexto =
+        tag === "INPUT" ||
+        tag === "SELECT" ||
+        tag === "TEXTAREA" ||
+        Boolean(doc.activeElement?.isContentEditable);
+      const modalAbierto = Boolean(doc.querySelector("dialog[open]"));
+      if (!editandoTexto && !modalAbierto) {
+        e.preventDefault();
+        enfocarBusqueda();
+        return;
+      }
+    }
     if (e.key !== "Escape") return;
     const menusAbiertos = Array.from(
       doc.querySelectorAll(
@@ -4332,7 +4713,31 @@ export async function iniciarAplicacionWeb(doc = globalThis.document) {
   });
 
   if (typeof globalThis.addEventListener === "function") {
-    globalThis.addEventListener("resize", aplicarEstadoSidebar);
+    let resizeRaf = false;
+    globalThis.addEventListener("resize", () => {
+      aplicarEstadoSidebar();
+      for (const menu of doc.querySelectorAll(`${SELECTOR_POPOVERS}[open]`)) {
+        posicionarPopoverEnViewport(menu);
+      }
+      if (resizeRaf) return;
+      resizeRaf = true;
+      programarFrame(() => {
+        resizeRaf = false;
+        actualizarTodosLosIndicadores();
+      });
+    });
+    doc.addEventListener(
+      "scroll",
+      (e) => {
+        const abiertos = doc.querySelectorAll(`${SELECTOR_POPOVERS}[open]`);
+        for (const menu of abiertos) {
+          const panel = menu.querySelector(SELECTOR_PANEL_POPOVER);
+          if (panel && (e.target === panel || panel.contains?.(e.target))) continue;
+          posicionarPopoverEnViewport(menu);
+        }
+      },
+      true
+    );
     const actualizarScrollTopbar = () => {
       if (els.topbar) {
         els.topbar.classList.toggle("is-scrolled", (globalThis.scrollY || 0) > 8);
